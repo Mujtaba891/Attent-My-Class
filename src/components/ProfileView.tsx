@@ -1,0 +1,550 @@
+import React, { useState, useRef } from 'react';
+import { 
+  User, ShieldCheck, Mail, Phone, School, Smartphone, 
+  Calendar, KeyRound, AlertCircle, CheckCircle2, Lock, Save, RefreshCw,
+  Camera, Upload, BookOpen, Layers, Award, Sparkles, Hash
+} from 'lucide-react';
+import { doc, updateDoc, setDoc } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { UserProfile } from '../types';
+import { getDeviceDescription } from '../utils/device';
+
+interface ProfileViewProps {
+  userProfile: UserProfile;
+  onProfileUpdated: (updated: UserProfile) => void;
+}
+
+const AVATARS = [
+  '🎓', '📚', '🏛️', '🔬', '💻', '📐', '📝', '🎨', '🧪', '🌐', '📊', '⚡'
+];
+
+const SEMESTERS = [
+  'Semester 1', 'Semester 2', 'Semester 3', 'Semester 4',
+  'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'
+];
+
+export const ProfileView: React.FC<ProfileViewProps> = ({
+  userProfile,
+  onProfileUpdated
+}) => {
+  // Personal Info State
+  const [fullName, setFullName] = useState<string>(userProfile.fullName || '');
+  const [phone, setPhone] = useState<string>(userProfile.phone || '');
+  const [rollNumber, setRollNumber] = useState<string>(userProfile.rollNumber || userProfile.institutionalId || '');
+  const [photoUrl, setPhotoUrl] = useState<string>(userProfile.photoUrl || '');
+  const [selectedAvatar, setSelectedAvatar] = useState<string>(userProfile.avatarUrl || '🎓');
+  
+  // Academic & NEP Curriculum Structure
+  const [course, setCourse] = useState<string>(userProfile.course || 'Undergraduate Programme (FYUP)');
+  const [department, setDepartment] = useState<string>(userProfile.department || 'Academic Department');
+  const [semester, setSemester] = useState<string>(userProfile.semester || 'Semester 1');
+  const [section, setSection] = useState<string>(userProfile.section || 'Section A');
+  
+  // NEP Subjects: Major, Minor, MDC, Skills (SEC), VAC I, VAC II, AEC
+  const [major, setMajor] = useState<string>(userProfile.major || '');
+  const [minor, setMinor] = useState<string>(userProfile.minor || '');
+  const [mdc, setMdc] = useState<string>(userProfile.mdc || '');
+  const [skills, setSkills] = useState<string>(userProfile.skills || '');
+  const [vac1, setVac1] = useState<string>(userProfile.vac1 || '');
+  const [vac2, setVac2] = useState<string>(userProfile.vac2 || '');
+  const [aec, setAec] = useState<string>(userProfile.aec || '');
+
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Handle local image upload for profile photo
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        setSaveError('Photo size should be less than 2MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          setPhotoUrl(reader.result);
+          setSaveError(null);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    setSaveSuccess(false);
+    setSaveError(null);
+
+    try {
+      const nowIso = new Date().toISOString();
+      const studentRef = doc(db, 'students', userProfile.id);
+      const userRef = doc(db, 'users', userProfile.id);
+      
+      const updatedFields = {
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        rollNumber: rollNumber.trim(),
+        institutionalId: rollNumber.trim(),
+        photoUrl: photoUrl.trim(),
+        avatarUrl: selectedAvatar,
+        course: course.trim(),
+        department: department.trim(),
+        semester: semester,
+        section: section.trim(),
+        major: major.trim(),
+        minor: minor.trim(),
+        mdc: mdc.trim(),
+        skills: skills.trim(),
+        vac1: vac1.trim(),
+        vac2: vac2.trim(),
+        aec: aec.trim(),
+        lastActivity: nowIso,
+        updatedAt: nowIso
+      };
+
+      await updateDoc(studentRef, updatedFields).catch(async () => {
+        await setDoc(studentRef, { ...userProfile, ...updatedFields }, { merge: true });
+      });
+
+      await setDoc(userRef, { ...userProfile, ...updatedFields }, { merge: true }).catch(() => {});
+
+      const updated: UserProfile = {
+        ...userProfile,
+        ...updatedFields
+      };
+
+      onProfileUpdated(updated);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 4000);
+    } catch (err: any) {
+      console.error('Update profile error:', err);
+      setSaveError(err?.message || 'Failed to save changes. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      
+      {/* Title Header */}
+      <div className="pb-4 border-b border-slate-800">
+        <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Student Profile & Academic Courses</h1>
+        <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          Manage your curriculum courses (Major, Minor, MDC, SEC, VAC, AEC), personal details, and profile photo
+        </p>
+      </div>
+
+      <form onSubmit={handleSaveProfile} className="space-y-6">
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          {/* Left Column: Photo, Avatar & Identity Badges */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col items-center text-center space-y-4">
+            
+            {/* Profile Photo / Avatar View */}
+            <div className="relative group">
+              {photoUrl ? (
+                <img 
+                  src={photoUrl} 
+                  alt={fullName}
+                  referrerPolicy="no-referrer"
+                  className="w-28 h-28 rounded-2xl object-cover border-2 border-emerald-500/50 shadow-md"
+                />
+              ) : (
+                <div className="w-28 h-28 rounded-2xl bg-emerald-950/60 border-2 border-emerald-500/40 flex items-center justify-center text-5xl shadow-inner">
+                  {selectedAvatar}
+                </div>
+              )}
+
+              {/* Upload Photo Overlay Button */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl flex flex-col items-center justify-center text-xs text-white cursor-pointer"
+                title="Change photo"
+              >
+                <Camera className="w-5 h-5 mb-1 text-emerald-400" />
+                <span>Upload Photo</span>
+              </button>
+            </div>
+
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handlePhotoUpload} 
+              accept="image/*" 
+              className="hidden" 
+            />
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
+              >
+                <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
+              </button>
+              {photoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setPhotoUrl('')}
+                  className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs rounded-xl transition-colors cursor-pointer border border-rose-800/40"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-lg font-bold text-white">{fullName || userProfile.fullName}</h2>
+              <p className="text-xs font-mono text-emerald-400 mt-0.5">@{userProfile.username}</p>
+            </div>
+
+            {/* Academic Badge */}
+            <div className="w-full bg-slate-950/80 rounded-xl p-3 border border-slate-800 text-xs space-y-1.5 text-left">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Institutional ID:</span>
+                <span className="font-mono font-bold text-slate-200">{rollNumber || userProfile.studentId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Current Semester:</span>
+                <span className="text-emerald-400 font-semibold">{semester}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Status:</span>
+                <span className="text-emerald-400 font-bold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping" /> Active
+                </span>
+              </div>
+            </div>
+
+            {/* Avatar Selector */}
+            <div className="w-full pt-2 border-t border-slate-800">
+              <label className="block text-[11px] font-semibold text-slate-400 mb-2 uppercase tracking-wider">
+                Select Emoji Avatar
+              </label>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {AVATARS.map(avatar => (
+                  <button
+                    key={avatar}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAvatar(avatar);
+                      setPhotoUrl('');
+                    }}
+                    className={`w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all ${
+                      selectedAvatar === avatar && !photoUrl
+                        ? 'bg-emerald-600 scale-110 shadow-sm ring-1 ring-emerald-400'
+                        : 'bg-slate-800 hover:bg-slate-700'
+                    }`}
+                  >
+                    {avatar}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+          </div>
+
+          {/* Right Column: Personal & Academic Courses Form (Span 2) */}
+          <div className="md:col-span-2 space-y-6">
+            
+            {/* Personal Details */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-800">
+                <User className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">Student Personal Information</h3>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Roll / Institutional ID</label>
+                  <input
+                    type="text"
+                    value={rollNumber}
+                    onChange={(e) => setRollNumber(e.target.value)}
+                    placeholder="e.g. ROLL-2024-001"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Student Mobile Number</label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Registered Email</label>
+                  <input
+                    type="email"
+                    value={userProfile.email}
+                    disabled
+                    className="w-full px-3.5 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-400 font-mono cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Academic Curriculum & Courses (NEP / CBCS Structure) */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold text-white">Curriculum Courses & Papers</h3>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                  NEP Framework
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                
+                {/* Semester Selector */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Current Semester</label>
+                  <select
+                    value={semester}
+                    onChange={(e) => setSemester(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  >
+                    {SEMESTERS.map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Class Section */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Class Section</label>
+                  <input
+                    type="text"
+                    value={section}
+                    onChange={(e) => setSection(e.target.value)}
+                    placeholder="e.g. Section A"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* Major Subject */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Major Subject
+                  </label>
+                  <input
+                    type="text"
+                    value={major}
+                    onChange={(e) => setMajor(e.target.value)}
+                    placeholder="e.g. Physics / English / History"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* Minor Subject */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Minor Subject
+                  </label>
+                  <input
+                    type="text"
+                    value={minor}
+                    onChange={(e) => setMinor(e.target.value)}
+                    placeholder="e.g. Mathematics / Economics"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* Multidisciplinary Course (MDC) */}
+                <div className="sm:col-span-2 p-3 bg-emerald-950/20 border border-emerald-500/30 rounded-xl">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-bold text-emerald-300 text-xs">
+                      Multidisciplinary Course (MDC)
+                    </label>
+                    <span className="text-[10px] text-emerald-400 font-medium">Core Attendance Subject</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={mdc}
+                    onChange={(e) => setMdc(e.target.value)}
+                    placeholder="e.g. Introduction to Earth & Environmental Studies / General Studies"
+                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500 mt-1"
+                  />
+                </div>
+
+                {/* Skills (SEC - Skill Enhancement Course) */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Skills / SEC (Skill Enhancement)
+                  </label>
+                  <input
+                    type="text"
+                    value={skills}
+                    onChange={(e) => setSkills(e.target.value)}
+                    placeholder="e.g. Digital Marketing / Data Analysis"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* AEC (Ability Enhancement Course) */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    AEC (Ability Enhancement Course)
+                  </label>
+                  <input
+                    type="text"
+                    value={aec}
+                    onChange={(e) => setAec(e.target.value)}
+                    placeholder="e.g. Environmental Science / Communication"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* VAC I (Value Addition Course I) */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    VAC I (Value Addition Course I)
+                  </label>
+                  <input
+                    type="text"
+                    value={vac1}
+                    onChange={(e) => setVac1(e.target.value)}
+                    placeholder="e.g. Digital Empowerment / Ethics"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* VAC II (Value Addition Course II) */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    VAC II (Value Addition Course II)
+                  </label>
+                  <input
+                    type="text"
+                    value={vac2}
+                    onChange={(e) => setVac2(e.target.value)}
+                    placeholder="e.g. Yoga Philosophy / Culture"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                {/* Course Program & Department */}
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Course Program</label>
+                  <input
+                    type="text"
+                    value={course}
+                    onChange={(e) => setCourse(e.target.value)}
+                    placeholder="e.g. 4-Year Undergraduate Programme"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    placeholder="e.g. Faculty of Sciences"
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+              </div>
+            </div>
+
+            {/* Hardware Device Binding Card */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-3">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold text-white">Authorized Hardware Device Binding</h3>
+                </div>
+                <span className="px-2.5 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full text-[11px] font-bold">
+                  1 Device Bound
+                </span>
+              </div>
+
+              <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-xs space-y-2">
+                <div className="flex justify-between items-center text-slate-400">
+                  <span>Bound Hardware:</span>
+                  <span className="font-medium text-slate-200">
+                    {typeof userProfile.deviceInfo === 'string' ? userProfile.deviceInfo : getDeviceDescription()}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-slate-400">
+                  <span>Cryptographic Device ID:</span>
+                  <code className="text-emerald-400 font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                    {userProfile.boundDeviceId ? `${userProfile.boundDeviceId.slice(0, 22)}...` : 'Device Bound'}
+                  </code>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-400 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>
+                  To ensure authentic student attendance, this account is bound to your physical hardware device.
+                </span>
+              </div>
+            </div>
+
+            {/* Notifications & Submit */}
+            {saveSuccess && (
+              <div className="p-3 bg-emerald-950/60 border border-emerald-600 text-emerald-300 text-xs rounded-xl flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Profile, courses, and photo updated successfully in Firestore!</span>
+              </div>
+            )}
+
+            {saveError && (
+              <div className="p-3 bg-rose-950/60 border border-rose-600 text-rose-300 text-xs rounded-xl flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{saveError}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-2">
+              <button
+                id="save-profile-btn"
+                type="submit"
+                disabled={isSaving}
+                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center gap-2 transition-all shadow-lg hover:shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
+              >
+                {isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Save Profile Changes</span>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </form>
+
+    </div>
+  );
+};

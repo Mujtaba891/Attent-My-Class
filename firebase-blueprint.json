@@ -1,0 +1,122 @@
+{
+  "$schema": "https://firebase.google.com/docs/firestore/blueprint/v1",
+  "collections": {
+    "admins": {
+      "document": {
+        "adminId": "string",
+        "email": "string",
+        "fullName": "string",
+        "role": "string",
+        "createdAt": "string"
+      }
+    },
+    "students": {
+      "document": {
+        "id": "string",
+        "fullName": "string",
+        "username": "string",
+        "rollNumber": "string",
+        "studentId": "string",
+        "email": "string",
+        "phone": "string",
+        "avatarUrl": "string",
+        "subject": "string",
+        "course": "string",
+        "semester": "string",
+        "section": "string",
+        "accountStatus": "string",
+        "lockReason": "string",
+        "boundDeviceId": "string",
+        "deviceInfo": {
+          "browser": "string",
+          "os": "string",
+          "screen": "string"
+        },
+        "lastActivity": "string",
+        "registeredAt": "string",
+        "updatedAt": "string"
+      }
+    },
+    "classes": {
+      "document": {
+        "id": "string",
+        "name": "string",
+        "code": "string",
+        "department": "string",
+        "academicYear": "string"
+      }
+    },
+    "attendanceSessions": {
+      "document": {
+        "id": "string",
+        "sessionToken": "string",
+        "subject": "string",
+        "topic": "string",
+        "instructor": "string",
+        "classroom": "string",
+        "date": "string",
+        "startTime": "string",
+        "endTime": "string",
+        "windowStartMinutes": "number",
+        "windowEndMinutes": "number",
+        "isActive": "boolean",
+        "createdAt": "string"
+      }
+    },
+    "attendance": {
+      "document": {
+        "id": "string",
+        "sessionId": "string",
+        "studentId": "string",
+        "studentName": "string",
+        "studentRollNumber": "string",
+        "subject": "string",
+        "date": "string",
+        "status": "string",
+        "method": "string",
+        "timestamp": "string",
+        "deviceId": "string"
+      }
+    },
+    "correctionRequests": {
+      "document": {
+        "id": "string",
+        "studentId": "string",
+        "studentName": "string",
+        "sessionId": "string",
+        "attendanceDate": "string",
+        "subject": "string",
+        "status": "string",
+        "reasonCategory": "string",
+        "reasonDetails": "string",
+        "monthKey": "string",
+        "createdAt": "string",
+        "adminComment": "string",
+        "reviewedAt": "string"
+      }
+    },
+    "notifications": {
+      "document": {
+        "id": "string",
+        "recipientId": "string",
+        "recipientType": "string",
+        "title": "string",
+        "message": "string",
+        "type": "string",
+        "isRead": "boolean",
+        "createdAt": "string"
+      }
+    },
+    "activityLogs": {
+      "document": {
+        "id": "string",
+        "actorId": "string",
+        "actorRole": "string",
+        "action": "string",
+        "target": "string",
+        "details": "string",
+        "timestamp": "string"
+      }
+    }
+  }
+}

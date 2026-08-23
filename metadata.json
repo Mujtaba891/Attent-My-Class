@@ -1,0 +1,10 @@
+{
+  "name": "Attend My Class",
+  "description": "Student attendance app for class attendance with secure QR scanning, single-device binding, real-time statistics, and correction request management.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
