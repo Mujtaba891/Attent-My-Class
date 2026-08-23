@@ -86,6 +86,7 @@ export interface AttendanceRecord {
   status: AttendanceStatus;
   method: 'qr_scan' | 'correction' | 'manual' | 'manual_admin' | 'auto_absent' | string;
   verificationMethod?: string;
+  scannedToken?: string;
   markedBy?: string;
   markedAt?: string;
   notes?: string;
