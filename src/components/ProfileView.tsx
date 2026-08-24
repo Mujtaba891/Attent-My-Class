@@ -2,12 +2,13 @@ import React, { useState, useRef } from 'react';
 import { 
   User, ShieldCheck, Mail, Phone, School, Smartphone, 
   Calendar, KeyRound, AlertCircle, CheckCircle2, Lock, Save, RefreshCw,
-  Camera, Upload, BookOpen, Layers, Award, Sparkles, Hash
+  Camera, Upload, BookOpen, Layers, Award, Sparkles, Hash, FileCheck
 } from 'lucide-react';
 import { doc, updateDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { UserProfile } from '../types';
 import { getDeviceDescription } from '../utils/device';
+import { compressImage } from '../utils/imageCompressor';
 
 interface ProfileViewProps {
   userProfile: UserProfile;
@@ -52,25 +53,42 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [isCompressing, setIsCompressing] = useState<boolean>(false);
+  const [compressionNotice, setCompressionNotice] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Handle local image upload for profile photo
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Handle local image upload with automatic client-side compression
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        setSaveError('Photo size should be less than 2MB.');
-        return;
+    if (!file) return;
+
+    setIsCompressing(true);
+    setSaveError(null);
+    setCompressionNotice(null);
+
+    try {
+      // Automatically compress any image (even high-res photos > 10MB)
+      const result = await compressImage(file, 800, 800, 0.82);
+      setPhotoUrl(result.dataUrl);
+
+      if (result.originalSizeKB > result.compressedSizeKB) {
+        const origStr = result.originalSizeKB > 1024 
+          ? `${(result.originalSizeKB / 1024).toFixed(1)} MB`
+          : `${result.originalSizeKB} KB`;
+        const compStr = `${result.compressedSizeKB} KB`;
+        setCompressionNotice(`Image compressed from ${origStr} down to ${compStr} (${result.width}x${result.height}px)`);
+      } else {
+        setCompressionNotice(`Image optimized (${result.compressedSizeKB} KB)`);
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setPhotoUrl(reader.result);
-          setSaveError(null);
-        }
-      };
-      reader.readAsDataURL(file);
+    } catch (err: any) {
+      console.error('Image compression failed:', err);
+      setSaveError(err?.message || 'Failed to compress image. Please try selecting a standard image file.');
+    } finally {
+      setIsCompressing(false);
+      if (e.target) {
+        e.target.value = '';
+      }
     }
   };
 
@@ -162,16 +180,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               )}
 
-              {/* Upload Photo Overlay Button */}
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl flex flex-col items-center justify-center text-xs text-white cursor-pointer"
-                title="Change photo"
-              >
-                <Camera className="w-5 h-5 mb-1 text-emerald-400" />
-                <span>Upload Photo</span>
-              </button>
+              {/* Uploading/Compressing Spinner Overlay */}
+              {isCompressing ? (
+                <div className="absolute inset-0 bg-slate-950/80 rounded-2xl flex flex-col items-center justify-center text-xs text-emerald-400 gap-1.5 p-2">
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  <span className="text-[11px] font-semibold">Compressing...</span>
+                </div>
+              ) : (
+                /* Upload Photo Overlay Button */
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl flex flex-col items-center justify-center text-xs text-white cursor-pointer"
+                  title="Change photo"
+                >
+                  <Camera className="w-5 h-5 mb-1 text-emerald-400" />
+                  <span>Upload Photo</span>
+                </button>
+              )}
             </div>
 
             <input 
@@ -182,23 +208,42 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               className="hidden" 
             />
 
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
-              >
-                <Upload className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
-              </button>
-              {photoUrl && (
+            <div className="flex flex-col items-center gap-2 w-full">
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setPhotoUrl('')}
-                  className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs rounded-xl transition-colors cursor-pointer border border-rose-800/40"
+                  disabled={isCompressing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700 disabled:opacity-50"
                 >
-                  Clear
+                  {isCompressing ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                  )}
+                  <span>{isCompressing ? 'Compressing...' : photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
                 </button>
+
+                {photoUrl && !isCompressing && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhotoUrl('');
+                      setCompressionNotice(null);
+                    }}
+                    className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs rounded-xl transition-colors cursor-pointer border border-rose-800/40"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {/* Compression notice */}
+              {compressionNotice && (
+                <div className="px-2.5 py-1 bg-emerald-950/80 border border-emerald-500/30 rounded-lg text-[11px] text-emerald-300 flex items-center gap-1.5 mt-1">
+                  <FileCheck className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                  <span>{compressionNotice}</span>
+                </div>
               )}
             </div>
 
