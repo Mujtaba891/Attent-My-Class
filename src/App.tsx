@@ -31,7 +31,9 @@ import { QRScannerModal } from './components/QRScannerModal';
 import { NotificationsModal } from './components/NotificationsModal';
 import { StudentLoginModal } from './components/StudentLoginModal';
 import { RevokedDeviceLogoutModal } from './components/RevokedDeviceLogoutModal';
+import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { useStudentDeviceSecurity } from './hooks/useStudentDeviceSecurity';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import { Compass, RefreshCw, KeyRound } from 'lucide-react';
 
 export default function App() {
@@ -60,11 +62,39 @@ export default function App() {
   const [preFillCorrectionSession, setPreFillCorrectionSession] = useState<AttendanceSession | null>(null);
   const [revocationNotice, setRevocationNotice] = useState<string | null>(null);
 
+  // PWA Install State and Handlers
+  const {
+    isInstallable,
+    isInstalled,
+    isIOS,
+    showIOSModal,
+    setShowIOSModal,
+    promptInstall
+  } = usePWAInstall();
+
   const currentDeviceId = getOrCreateDeviceId();
   const { isDeviceRevoked: isHookRevoked, revokeMessage: hookRevokeMessage } = useStudentDeviceSecurity(
     userProfile?.id || auth.currentUser?.uid,
     currentDeviceId
   );
+
+  // Handle PWA Manifest Shortcuts (e.g. /?action=scan, /?tab=history)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+      const tab = params.get('tab');
+
+      if (action === 'scan') {
+        setIsQRScannerOpen(true);
+      }
+      if (tab && ['dashboard', 'history', 'requests', 'profile'].includes(tab)) {
+        setActiveTab(tab);
+      }
+    } catch (e) {
+      console.warn('URL shortcut parsing notice:', e);
+    }
+  }, []);
 
   const handleLoggedOut = () => {
     setUserProfile(null);
@@ -589,6 +619,16 @@ export default function App() {
           message={hookRevokeMessage || revocationNotice || undefined}
           onLoggedOut={handleLoggedOut}
         />
+
+        {/* PWA Floating Install Banner / Instructions */}
+        <PWAInstallBanner
+          isInstallable={isInstallable}
+          isInstalled={isInstalled}
+          isIOS={isIOS}
+          showIOSModal={showIOSModal}
+          onCloseIOSModal={() => setShowIOSModal(false)}
+          onPromptInstall={promptInstall}
+        />
       </div>
     );
   }
@@ -606,6 +646,8 @@ export default function App() {
         onOpenQRScanner={() => setIsQRScannerOpen(true)}
         onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         isOnline={isOnline}
+        onPromptInstall={promptInstall}
+        isInstalled={isInstalled}
       />
 
       {/* Togglable Mobile Sidebar Drawer (iPhone Sheet style) */}
@@ -619,6 +661,9 @@ export default function App() {
         onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenQRScanner={() => setIsQRScannerOpen(true)}
         isOnline={isOnline}
+        todaySessions={todaySessions}
+        onPromptInstall={promptInstall}
+        isInstalled={isInstalled}
       />
 
       {/* Main Content Area with safe clearance for iPhone bottom bar */}
@@ -701,6 +746,16 @@ export default function App() {
         isOpen={isHookRevoked || !!revocationNotice}
         message={hookRevokeMessage || revocationNotice || undefined}
         onLoggedOut={handleLoggedOut}
+      />
+
+      {/* PWA Floating Install Banner / Instructions */}
+      <PWAInstallBanner
+        isInstallable={isInstallable}
+        isInstalled={isInstalled}
+        isIOS={isIOS}
+        showIOSModal={showIOSModal}
+        onCloseIOSModal={() => setShowIOSModal(false)}
+        onPromptInstall={promptInstall}
       />
     </div>
   );

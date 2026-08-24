@@ -2,9 +2,9 @@ import React from 'react';
 import { 
   X, Compass, LayoutDashboard, CalendarCheck, FileEdit, User, 
   Bell, ShieldCheck, Clock, Wifi, WifiOff, ChevronRight, School,
-  QrCode, BookOpen, MapPin, Sparkles, Smartphone
+  QrCode, BookOpen, MapPin, Sparkles, Smartphone, Download
 } from 'lucide-react';
-import { UserProfile, NotificationItem } from '../types';
+import { UserProfile, NotificationItem, AttendanceSession } from '../types';
 import { getDeviceDescription } from '../utils/device';
 
 interface MobileSidebarDrawerProps {
@@ -17,6 +17,9 @@ interface MobileSidebarDrawerProps {
   onOpenNotifications: () => void;
   onOpenQRScanner: () => void;
   isOnline: boolean;
+  todaySessions?: AttendanceSession[];
+  onPromptInstall?: () => void;
+  isInstalled?: boolean;
 }
 
 export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
@@ -28,7 +31,10 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
   notifications,
   onOpenNotifications,
   onOpenQRScanner,
-  isOnline
+  isOnline,
+  todaySessions = [],
+  onPromptInstall,
+  isInstalled = false
 }) => {
   if (!isOpen) return null;
 
@@ -211,6 +217,26 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-500" />
               </button>
+
+              {/* PWA Install Button in Drawer */}
+              {!isInstalled && onPromptInstall && (
+                <button
+                  id="sidebar-install-pwa-btn"
+                  onClick={() => {
+                    onClose();
+                    onPromptInstall();
+                  }}
+                  className="w-full px-4 py-3 flex items-center justify-between transition-colors text-left bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-medium"
+                >
+                  <div className="flex items-center gap-3">
+                    <Download className="w-4 h-4 text-emerald-400" />
+                    <span className="text-sm">Install App on Phone</span>
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-400">
+                    PWA
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -243,19 +269,49 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
             </button>
           )}
 
-          {/* Academic Info Card */}
-          <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-3.5 space-y-2 text-xs">
-            <div className="flex items-center gap-2 text-emerald-400 font-semibold text-[11px]">
-              <School className="w-3.5 h-3.5" />
-              <span>Current Class Information</span>
-            </div>
-            <div className="text-[11px] text-slate-300 space-y-1">
-              <p><strong className="text-slate-400">Course:</strong> B.Sc. (Hons) Geology</p>
-              <p><strong className="text-slate-400">Subject:</strong> Geology (Core Paper III)</p>
-              <p><strong className="text-slate-400">Lab:</strong> Mineralogy & Rock Lab 204</p>
-              <p><strong className="text-slate-400">Window:</strong> 10:00 AM – 10:40 AM</p>
-            </div>
-          </div>
+          {/* Dynamic Academic & Current Session Info Card */}
+          {(() => {
+            const activeSession = todaySessions.find(s => s.isActive) || todaySessions[0];
+            if (activeSession) {
+              return (
+                <div className="bg-slate-950/40 border border-emerald-500/30 rounded-2xl p-3.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-emerald-400 font-semibold text-[11px]">
+                      <School className="w-3.5 h-3.5" />
+                      <span>Live Session Info (Firestore)</span>
+                    </div>
+                    {activeSession.isActive && (
+                      <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse">
+                        LIVE
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-300 space-y-1">
+                    <p><strong className="text-slate-400">Subject:</strong> {activeSession.subject}</p>
+                    <p><strong className="text-slate-400">Topic:</strong> {activeSession.topic}</p>
+                    <p><strong className="text-slate-400">Classroom:</strong> {activeSession.classroom}</p>
+                    <p><strong className="text-slate-400">Instructor:</strong> {activeSession.instructor}</p>
+                    <p><strong className="text-slate-400">Time Window:</strong> {activeSession.startTime} – {activeSession.endTime}</p>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div className="bg-slate-950/40 border border-slate-800/60 rounded-2xl p-3.5 space-y-2 text-xs">
+                <div className="flex items-center gap-2 text-emerald-400 font-semibold text-[11px]">
+                  <School className="w-3.5 h-3.5" />
+                  <span>Student Academic Info</span>
+                </div>
+                <div className="text-[11px] text-slate-300 space-y-1">
+                  <p><strong className="text-slate-400">Course:</strong> {userProfile?.course || 'Undergraduate Programme'}</p>
+                  <p><strong className="text-slate-400">Department:</strong> {userProfile?.department || userProfile?.major || 'Academic Department'}</p>
+                  <p><strong className="text-slate-400">Semester:</strong> {userProfile?.semester || 'Semester 1'} ({userProfile?.section || 'Section A'})</p>
+                  {userProfile?.mdc && <p><strong className="text-slate-400">MDC:</strong> {userProfile.mdc}</p>}
+                </div>
+              </div>
+            );
+          })()}
 
         </div>
 
