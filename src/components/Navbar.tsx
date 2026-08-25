@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Bell, ShieldCheck, Clock, Wifi, WifiOff, Menu, Download } from 'lucide-react';
+import { Compass, Bell, ShieldCheck, Clock, Wifi, WifiOff, Menu } from 'lucide-react';
 import { UserProfile, NotificationItem } from '../types';
 
 interface NavbarProps {
@@ -11,8 +11,6 @@ interface NavbarProps {
   onOpenQRScanner: () => void;
   onToggleSidebar?: () => void;
   isOnline: boolean;
-  onPromptInstall?: () => void;
-  isInstalled?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -23,9 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenNotifications,
   onOpenQRScanner,
   onToggleSidebar,
-  isOnline,
-  onPromptInstall,
-  isInstalled = false
+  isOnline
 }) => {
   const [timeString, setTimeString] = useState<string>('');
   const unreadCount = notifications.filter(n => !n.isRead).length;
@@ -151,19 +147,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               )}
             </div>
-
-            {/* PWA Install Button (Desktop & Tablet) */}
-            {!isInstalled && onPromptInstall && (
-              <button
-                id="header-install-pwa-btn"
-                onClick={onPromptInstall}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 hover:text-emerald-300 text-xs font-semibold rounded-xl border border-slate-700 transition-colors cursor-pointer"
-                title="Install App as PWA"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Install App</span>
-              </button>
-            )}
 
             {/* Desktop Scan QR Button */}
             {userProfile && (

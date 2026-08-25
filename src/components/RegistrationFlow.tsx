@@ -363,11 +363,11 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
             </div>
           </div>
 
-          {/* Roll Number & Semester Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Roll Number, Semester & Section Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Roll Number / Student ID
+                Roll / Student ID
               </label>
               <div className="relative">
                 <Hash className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -376,7 +376,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   type="text"
                   value={rollNumber}
                   onChange={(e) => setRollNumber(e.target.value)}
-                  placeholder="e.g. GEO-2024-018"
+                  placeholder="e.g. ROLL-018"
                   className="w-full pl-10 pr-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
                 />
               </div>
@@ -391,7 +391,7 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                 <select
                   value={semester}
                   onChange={(e) => setSemester(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
                 >
                   <option value="Semester 1">Semester 1</option>
                   <option value="Semester 2">Semester 2</option>
@@ -401,6 +401,24 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
                   <option value="Semester 6">Semester 6</option>
                   <option value="Semester 7">Semester 7</option>
                   <option value="Semester 8">Semester 8</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Class Section (A–M)
+              </label>
+              <div className="relative">
+                <School className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <select
+                  value={section}
+                  onChange={(e) => setSection(e.target.value)}
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  {['Section A', 'Section B', 'Section C', 'Section D', 'Section E', 'Section F', 'Section G', 'Section H', 'Section I', 'Section J', 'Section K', 'Section L', 'Section M'].map(sec => (
+                    <option key={sec} value={sec}>{sec}</option>
+                  ))}
                 </select>
               </div>
             </div>

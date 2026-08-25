@@ -24,6 +24,23 @@ const SEMESTERS = [
   'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'
 ];
 
+const SECTIONS = [
+  'Section A', 'Section B', 'Section C', 'Section D',
+  'Section E', 'Section F', 'Section G', 'Section H',
+  'Section I', 'Section J', 'Section K', 'Section L', 'Section M'
+];
+
+const VAC_OPTIONS = [
+  { code: 'ESE122V', name: 'Environmental Science (ESE122V)', days: 'Mon-Wed (Group 1)' },
+  { code: 'HWO122V', name: 'Health And Wellness (HWO122V)', days: 'Thu-Sat (Group 1)' },
+  { code: 'UIN122V', name: 'Understanding India (UIN122V)', days: 'Mon-Wed (Group 2)' },
+  { code: 'DTSO122V', name: 'Digital Technological Solutions (DTSO122V)', days: 'Thu-Sat (Group 2)' },
+];
+
+const AEC_OPTIONS = [
+  { code: 'ENL122A', name: 'English Communication Skills (ENL122A)', timing: '2:40–3:20 PM' }
+];
+
 export const ProfileView: React.FC<ProfileViewProps> = ({
   userProfile,
   onProfileUpdated
@@ -386,114 +403,169 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {/* Class Section */}
                 <div>
                   <label className="block font-semibold text-slate-300 mb-1">Class Section</label>
-                  <input
-                    type="text"
+                  <select
                     value={section}
                     onChange={(e) => setSection(e.target.value)}
-                    placeholder="e.g. Section A"
-                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
-                  />
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  >
+                    {SECTIONS.map(sec => (
+                      <option key={sec} value={sec}>{sec}</option>
+                    ))}
+                  </select>
                 </div>
 
-                {/* Major Subject */}
+                {/* Major Subject (11:20–12:00 PM) */}
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">
-                    Major Subject
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-300">
+                      Major Subject
+                    </label>
+                    <span className="text-[10px] text-indigo-400 font-medium">11:20 – 12:00 PM</span>
+                  </div>
                   <input
                     type="text"
                     value={major}
                     onChange={(e) => setMajor(e.target.value)}
-                    placeholder="e.g. Physics / English / History"
+                    placeholder="e.g. Information Technology / Physics"
                     className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
-                {/* Minor Subject */}
+                {/* Minor Subject (10:40–11:20 AM) */}
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">
-                    Minor Subject
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-300">
+                      Minor Subject
+                    </label>
+                    <span className="text-[10px] text-cyan-400 font-medium">10:40 – 11:20 AM</span>
+                  </div>
                   <input
                     type="text"
                     value={minor}
                     onChange={(e) => setMinor(e.target.value)}
-                    placeholder="e.g. Mathematics / Economics"
+                    placeholder="e.g. Geology / Mathematics"
                     className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
-                {/* Multidisciplinary Course (MDC) */}
-                <div className="sm:col-span-2 p-3 bg-emerald-950/20 border border-emerald-500/30 rounded-xl">
+                {/* Multidisciplinary Course (MDC) (10:00–10:40 AM Mon-Wed) */}
+                <div className="sm:col-span-2 p-3.5 bg-emerald-950/20 border border-emerald-500/30 rounded-xl">
                   <div className="flex items-center justify-between mb-1">
                     <label className="block font-bold text-emerald-300 text-xs">
                       Multidisciplinary Course (MDC)
                     </label>
-                    <span className="text-[10px] text-emerald-400 font-medium">Core Attendance Subject</span>
+                    <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      Mon, Tue, Wed • 10:00 – 10:40 AM
+                    </span>
                   </div>
                   <input
                     type="text"
                     value={mdc}
                     onChange={(e) => setMdc(e.target.value)}
-                    placeholder="e.g. Introduction to Earth & Environmental Studies / General Studies"
+                    placeholder="e.g. English / Chemistry / Introductory Economics"
                     className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500 mt-1"
                   />
                 </div>
 
-                {/* Skills (SEC - Skill Enhancement Course) */}
+                {/* Skills (SEC - Skill Enhancement Course) (10:00–10:40 AM Thu-Sat) */}
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">
-                    Skills / SEC (Skill Enhancement)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-300">
+                      Skills / SEC (Skill Enhancement)
+                    </label>
+                    <span className="text-[10px] text-emerald-400 font-medium">Thu, Fri, Sat (10:00–10:40)</span>
+                  </div>
                   <input
                     type="text"
                     value={skills}
                     onChange={(e) => setSkills(e.target.value)}
-                    placeholder="e.g. Digital Marketing / Data Analysis"
+                    placeholder="e.g. HTML & Web Design / Data Analysis"
                     className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
-                {/* AEC (Ability Enhancement Course) */}
+                {/* AEC (Ability Enhancement Course) (2:40–3:20 PM) */}
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">
-                    AEC (Ability Enhancement Course)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-300">
+                      AEC (English ENL122A)
+                    </label>
+                    <span className="text-[10px] text-blue-400 font-medium">2:40 – 3:20 PM</span>
+                  </div>
                   <input
                     type="text"
                     value={aec}
                     onChange={(e) => setAec(e.target.value)}
-                    placeholder="e.g. Environmental Science / Communication"
+                    placeholder="English Communication Skills (ENL122A)"
                     className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
+                  <div className="mt-1 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setAec('English Communication Skills (ENL122A)')}
+                      className="text-[10px] text-blue-400 hover:text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20 cursor-pointer"
+                    >
+                      Set Official ENL122A
+                    </button>
+                  </div>
                 </div>
 
-                {/* VAC I (Value Addition Course I) */}
+                {/* VAC I (Value Addition Course I) (2:00–2:40 PM) */}
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">
-                    VAC I (Value Addition Course I)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-300">
+                      VAC I (2:00 – 2:40 PM)
+                    </label>
+                    <span className="text-[10px] text-amber-400 font-medium">Period VIII</span>
+                  </div>
                   <input
                     type="text"
                     value={vac1}
                     onChange={(e) => setVac1(e.target.value)}
-                    placeholder="e.g. Digital Empowerment / Ethics"
+                    placeholder="e.g. Environmental Science (ESE122V)"
                     className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {VAC_OPTIONS.slice(0, 2).map(opt => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => setVac1(opt.name)}
+                        className="text-[10px] text-slate-300 hover:text-emerald-400 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded border border-slate-700 cursor-pointer"
+                      >
+                        {opt.code}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {/* VAC II (Value Addition Course II) */}
+                {/* VAC II (Value Addition Course II) (2:00–2:40 PM) */}
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">
-                    VAC II (Value Addition Course II)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-300">
+                      VAC II (2:00 – 2:40 PM)
+                    </label>
+                    <span className="text-[10px] text-amber-400 font-medium">Period VIII</span>
+                  </div>
                   <input
                     type="text"
                     value={vac2}
                     onChange={(e) => setVac2(e.target.value)}
-                    placeholder="e.g. Yoga Philosophy / Culture"
+                    placeholder="e.g. Health And Wellness (HWO122V)"
                     className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {VAC_OPTIONS.slice(2).map(opt => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => setVac2(opt.name)}
+                        className="text-[10px] text-slate-300 hover:text-emerald-400 bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded border border-slate-700 cursor-pointer"
+                      >
+                        {opt.code}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Course Program & Department */}

@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   X, Compass, LayoutDashboard, CalendarCheck, FileEdit, User, 
   Bell, ShieldCheck, Clock, Wifi, WifiOff, ChevronRight, School,
-  QrCode, BookOpen, MapPin, Sparkles, Smartphone, Download
+  QrCode, BookOpen, MapPin, Sparkles, Smartphone
 } from 'lucide-react';
 import { UserProfile, NotificationItem, AttendanceSession } from '../types';
 import { getDeviceDescription } from '../utils/device';
@@ -18,8 +18,6 @@ interface MobileSidebarDrawerProps {
   onOpenQRScanner: () => void;
   isOnline: boolean;
   todaySessions?: AttendanceSession[];
-  onPromptInstall?: () => void;
-  isInstalled?: boolean;
 }
 
 export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
@@ -32,9 +30,7 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
   onOpenNotifications,
   onOpenQRScanner,
   isOnline,
-  todaySessions = [],
-  onPromptInstall,
-  isInstalled = false
+  todaySessions = []
 }) => {
   if (!isOpen) return null;
 
@@ -217,26 +213,6 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-500" />
               </button>
-
-              {/* PWA Install Button in Drawer */}
-              {!isInstalled && onPromptInstall && (
-                <button
-                  id="sidebar-install-pwa-btn"
-                  onClick={() => {
-                    onClose();
-                    onPromptInstall();
-                  }}
-                  className="w-full px-4 py-3 flex items-center justify-between transition-colors text-left bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-medium"
-                >
-                  <div className="flex items-center gap-3">
-                    <Download className="w-4 h-4 text-emerald-400" />
-                    <span className="text-sm">Install App on Phone</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-400">
-                    PWA
-                  </span>
-                </button>
-              )}
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 {
   "name": "Attend My Class",
-  "description": "Student attendance app for class attendance with secure QR scanning, single-device binding, real-time statistics, and correction request management.",
+  "description": "Student attendance app with official college timetable schedule (MDC, Skill, Minor, Major, Practicals, VAC, AEC), section-wise room allotments, secure QR scanning, single-device binding, and real-time analytics.",
   "requestFramePermissions": [
     "camera"
   ],

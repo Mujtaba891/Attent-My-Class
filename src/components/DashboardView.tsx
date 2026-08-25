@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   CheckCircle2, XCircle, Clock, Calendar, BookOpen, User, 
   MapPin, AlertTriangle, TrendingUp, Sparkles, ChevronRight,
@@ -10,6 +10,8 @@ import {
   TeacherProfile, SubjectAttendanceSummary 
 } from '../types';
 import { checkAttendanceWindowStatus } from '../utils/attendance';
+import { TimetableScheduleCard } from './TimetableScheduleCard';
+import { VacAecScheduleModal } from './VacAecScheduleModal';
 
 interface DashboardViewProps {
   userProfile: UserProfile;
@@ -36,6 +38,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onRequestCorrection,
   onTrackSubjectInHistory
 }) => {
+  const [showVacAecModal, setShowVacAecModal] = useState<boolean>(false);
+
   // Check if any attendance recorded for today's sessions
   const isPresentToday = todayRecords.some(r => r.status === 'Present' || r.status === 'present');
 
@@ -308,6 +312,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
+      {/* 📅 DAILY MASTER TIMETABLE & LECTURE SLOTS (10:00 AM - 3:20 PM) */}
+      <TimetableScheduleCard
+        userProfile={userProfile}
+        onOpenVacAecModal={() => setShowVacAecModal(true)}
+        onOpenQRScanner={onOpenQRScanner}
+      />
+
       {/* Main Row: Today's Classroom Session Card & Periodic Summaries */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
@@ -548,6 +559,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
       </div>
+
+      {/* Official Master VAC & AEC Room Allotment Directory Modal */}
+      <VacAecScheduleModal
+        isOpen={showVacAecModal}
+        onClose={() => setShowVacAecModal(false)}
+        userSection={userProfile?.section}
+      />
 
     </div>
   );
