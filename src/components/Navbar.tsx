@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Bell, ShieldCheck, Clock, Wifi, WifiOff, Menu } from 'lucide-react';
-import { UserProfile, NotificationItem } from '../types';
+import { 
+  Bell, Clock, Wifi, WifiOff, Calendar, 
+  LayoutDashboard, History, FileEdit, User, QrCode, Sparkles 
+} from 'lucide-react';
+import { UserProfile, NotificationItem, CollegeHoliday } from '../types';
 
 interface NavbarProps {
   userProfile: UserProfile | null;
@@ -10,6 +13,8 @@ interface NavbarProps {
   onOpenNotifications: () => void;
   onOpenQRScanner: () => void;
   onToggleSidebar?: () => void;
+  onOpenHolidaysModal?: () => void;
+  todayHoliday?: CollegeHoliday | null;
   isOnline: boolean;
 }
 
@@ -21,6 +26,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenNotifications,
   onOpenQRScanner,
   onToggleSidebar,
+  onOpenHolidaysModal,
+  todayHoliday,
   isOnline
 }) => {
   const [timeString, setTimeString] = useState<string>('');
@@ -29,134 +36,143 @@ export const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setTimeString(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      setTimeString(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     };
     updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
   }, []);
 
-  return (
-    <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 text-white shadow-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Logo & Course Badge */}
-          <div className="flex items-center gap-3">
-            {/* Mobile Menu trigger icon */}
-            {userProfile && onToggleSidebar && (
-              <button
-                id="mobile-header-menu-btn"
-                onClick={onToggleSidebar}
-                className="md:hidden p-2 rounded-xl bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors cursor-pointer border border-slate-700/50"
-                aria-label="Open navigation sidebar"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-            )}
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'history', label: 'History', icon: History },
+    { id: 'requests', label: 'Corrections', icon: FileEdit },
+    { id: 'profile', label: 'Profile', icon: User },
+  ];
 
+  // Helper to format short section badge
+  const shortSection = userProfile?.section
+    ? userProfile.section.replace(/section\s*/i, '').trim().toUpperCase()
+    : 'A';
+
+  return (
+    <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 text-white shadow-xl w-full">
+      <div className="w-full max-w-[1440px] mx-auto px-2.5 sm:px-4 md:px-6">
+        <div className="flex items-center justify-between h-16 sm:h-[68px] gap-1.5 sm:gap-3">
+          
+          {/* Left Brand & Portal Identification */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div 
               onClick={() => setActiveTab('dashboard')} 
-              className="flex items-center gap-2.5 cursor-pointer select-none"
+              className="flex items-center gap-2 sm:gap-2.5 cursor-pointer select-none group"
             >
-              <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800/90 flex items-center justify-center shadow-sm overflow-hidden p-1">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-slate-900 border border-emerald-500/30 flex items-center justify-center shadow-md p-1 sm:p-1.5 group-hover:border-emerald-500/60 transition-all shrink-0">
                 <img 
                   src="/logo-1.png" 
                   alt="Attend My Class" 
                   className="w-full h-full object-contain" 
                   onError={(e) => {
-                    // Fallback to Compass icon if image fails to render
                     e.currentTarget.style.display = 'none';
                   }}
                 />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-tight text-white text-lg">Attend My Class</span>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full hidden lg:inline-block">
-                    Student Portal
+
+              <div className="flex flex-col">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="font-extrabold tracking-tight text-white text-xs sm:text-sm md:text-base whitespace-nowrap">
+                    Attend My Class
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 rounded-full hidden sm:inline-flex items-center gap-1 whitespace-nowrap">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>PORTAL</span>
+                    {userProfile?.section && (
+                      <span className="text-slate-400 font-mono">• SEC {shortSection}</span>
+                    )}
                   </span>
                 </div>
+                <span className="text-[10px] text-slate-400 hidden xl:block font-medium whitespace-nowrap">
+                  Official Attendance & Academic System
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Desktop Navigation Links */}
+          {/* Center Navigation Bar (Desktop & Tablet) */}
           {userProfile && (
-            <nav className="hidden lg:flex items-center gap-2 text-sm font-medium">
-              <button
-                id="nav-tab-dashboard"
-                onClick={() => setActiveTab('dashboard')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  activeTab === 'dashboard'
-                    ? 'text-emerald-400 bg-emerald-500/10'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                Dashboard
-              </button>
-              <button
-                id="nav-tab-attendance"
-                onClick={() => setActiveTab('history')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  activeTab === 'history'
-                    ? 'text-emerald-400 bg-emerald-500/10'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                History
-              </button>
-              <button
-                id="nav-tab-requests"
-                onClick={() => setActiveTab('requests')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  activeTab === 'requests'
-                    ? 'text-emerald-400 bg-emerald-500/10'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                Corrections
-              </button>
-              <button
-                id="nav-tab-profile"
-                onClick={() => setActiveTab('profile')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  activeTab === 'profile'
-                    ? 'text-emerald-400 bg-emerald-500/10'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                Profile
-              </button>
+            <nav className="hidden lg:flex items-center bg-slate-900/90 border border-slate-800/90 p-1 rounded-2xl shadow-inner text-xs font-semibold gap-0.5 xl:gap-1 shrink-0">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    id={`nav-tab-${item.id}`}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'bg-emerald-600 text-white shadow-sm font-bold'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 font-medium'
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+
+              {/* Holidays & Academic Calendar Trigger */}
+              {onOpenHolidaysModal && (
+                <button
+                  id="nav-btn-holidays"
+                  onClick={onOpenHolidaysModal}
+                  className={`px-2.5 xl:px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer border whitespace-nowrap ${
+                    todayHoliday
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border-transparent'
+                  }`}
+                  title="View Academic Holidays & Calendar"
+                >
+                  <Calendar className={`w-3.5 h-3.5 ${todayHoliday ? 'text-amber-400' : 'text-emerald-400'}`} />
+                  <span>Holidays</span>
+                  {todayHoliday && (
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  )}
+                </button>
+              )}
             </nav>
           )}
 
-          {/* Actions & Status */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            {/* Live Clock & Network (Desktop) */}
-            <div className="hidden xl:flex items-center gap-2 text-xs text-slate-400">
-              <span className="font-mono">{timeString}</span>
+          {/* Right Action & Profile Area */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            
+            {/* Live Clock & Connection Pill (Only on 2XL wide screens to protect right layout) */}
+            <div className="hidden 2xl:flex items-center gap-2 px-2.5 py-1.5 bg-slate-900/80 border border-slate-800/90 rounded-xl text-xs shadow-sm whitespace-nowrap shrink-0">
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <span className="font-mono text-slate-200 font-semibold">{timeString}</span>
               <span className="w-1 h-1 bg-slate-700 rounded-full" />
               {isOnline ? (
-                <span className="flex items-center gap-1 text-emerald-500">
-                  <Wifi className="w-3 h-3" /> Online
+                <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                  <Wifi className="w-3 h-3" />
+                  <span>Online</span>
                 </span>
               ) : (
-                <span className="flex items-center gap-1 text-amber-500">
-                  <WifiOff className="w-3 h-3" /> Offline
+                <span className="flex items-center gap-1 text-amber-400 font-semibold">
+                  <WifiOff className="w-3 h-3" />
+                  <span>Offline</span>
                 </span>
               )}
             </div>
 
-            {/* Desktop Scan QR Button */}
+            {/* Quick Action: Scan QR Button with proper QrCode Icon */}
             {userProfile && (
               <button
                 id="header-scan-qr-btn"
                 onClick={onOpenQRScanner}
-                className="hidden md:flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-xl shadow-md hover:shadow-emerald-500/20 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-500/20 transition-all cursor-pointer transform active:scale-95 shrink-0 whitespace-nowrap"
+                title="Scan QR Code to Mark Attendance"
               >
-                <Compass className="w-4 h-4" />
-                <span>Scan QR</span>
+                <QrCode className="w-4 h-4" />
+                <span className="hidden xs:inline sm:inline">Scan QR</span>
               </button>
             )}
 
@@ -165,36 +181,50 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="notifications-bell-btn"
                 onClick={onOpenNotifications}
-                className="relative p-2 text-slate-400 hover:text-emerald-400 hover:bg-slate-800/50 rounded-full transition-colors cursor-pointer"
+                className="relative p-2 text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-slate-800/90 rounded-xl transition-colors cursor-pointer shadow-sm shrink-0"
                 title="Notifications"
+                aria-label="View notifications"
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-3.5 h-3.5 bg-rose-500 border-2 border-slate-900 text-transparent rounded-full flex items-center justify-center animate-pulse">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-slate-950 animate-pulse">
+                    {unreadCount}
                   </span>
                 )}
               </button>
             )}
 
-            {/* Student Profile Chip */}
+            {/* Student Profile Pill */}
             {userProfile && (
               <div 
+                id="header-profile-pill"
                 onClick={() => setActiveTab('profile')}
-                className="flex items-center gap-2 pl-2 pr-3 py-1.5 hover:bg-slate-800/80 rounded-xl cursor-pointer transition-all"
-                title="View Profile"
+                className="flex items-center gap-2 pl-1.5 pr-2.5 sm:pr-3 py-1 bg-slate-900/90 hover:bg-slate-800 border border-slate-800/90 hover:border-slate-700 rounded-xl cursor-pointer transition-all shadow-sm group shrink-0 max-w-[160px] sm:max-w-[180px]"
+                title="View Student Profile"
               >
-                <div className="w-8 h-8 rounded-full bg-emerald-700 overflow-hidden flex items-center justify-center font-bold text-xs text-emerald-100 shadow-sm border border-slate-700">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700 overflow-hidden flex items-center justify-center font-bold text-xs text-white shadow-sm ring-1 ring-emerald-400/40 shrink-0">
                   {userProfile.photoUrl ? (
-                    <img src={userProfile.photoUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    <img 
+                      src={userProfile.photoUrl} 
+                      alt="" 
+                      referrerPolicy="no-referrer" 
+                      className="w-full h-full object-cover" 
+                    />
                   ) : (
                     userProfile.avatarUrl || userProfile.fullName.charAt(0)
                   )}
                 </div>
-                <div className="hidden sm:block text-left">
-                  <p className="text-sm font-medium text-slate-200 leading-none">{userProfile.fullName}</p>
+                <div className="hidden sm:block text-left min-w-0 flex-1">
+                  <p className="text-xs font-bold text-white leading-tight group-hover:text-emerald-400 transition-colors truncate">
+                    {userProfile.fullName.split(' ')[0]}
+                  </p>
+                  <p className="text-[10px] text-slate-400 leading-tight font-mono truncate">
+                    {userProfile.rollNumber || userProfile.institutionalId || `Sec ${shortSection}`}
+                  </p>
                 </div>
               </div>
             )}
+
           </div>
 
         </div>

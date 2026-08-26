@@ -5,12 +5,20 @@ import {
   initializeFirestore, 
   persistentLocalCache, 
   persistentMultipleTabManager,
+  setLogLevel,
   doc, 
   getDocFromServer 
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
+
+// Silence non-fatal offline connection retry logs in browser
+try {
+  setLogLevel('error');
+} catch (e) {
+  // ignore
+}
 
 let dbInstance;
 try {
@@ -21,11 +29,11 @@ try {
   dbInstance = initializeFirestore(app, {
     localCache: persistentLocalCache({
       tabManager: persistentMultipleTabManager()
-    })
+    }),
+    experimentalAutoDetectLongPolling: true
   }, dbId);
 } catch (error) {
   // Fallback if initializeFirestore was already called or in environments without IndexedDB support
-  console.warn('Initializing default Firestore instance:', error);
   dbInstance = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
     ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
     : getFirestore(app);
@@ -41,7 +49,6 @@ export async function verifyFirestoreConnection(): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof Error && (error.message.includes('offline') || error.message.includes('unavailable') || error.message.includes('could not be completed'))) {
-      console.warn('Firebase client is operating in offline mode or network is temporarily unavailable.');
       return false;
     }
     // Connected (permission denied is fine for ping doc test)

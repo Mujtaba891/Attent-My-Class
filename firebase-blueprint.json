@@ -117,6 +117,22 @@
         "details": "string",
         "timestamp": "string"
       }
+    },
+    "holidays": {
+      "document": {
+        "id": "string",
+        "date": "string",
+        "name": "string",
+        "description": "string",
+        "category": "string",
+        "typeLabel": "string",
+        "isCollegeClosed": "boolean",
+        "symbol": "string",
+        "academicYear": "string",
+        "createdAt": "string",
+        "updatedAt": "string",
+        "updatedBy": "string"
+      }
     }
   }
 }

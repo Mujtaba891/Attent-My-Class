@@ -202,3 +202,19 @@ export interface AttendanceStats {
   monthlyPercentage: number;
 }
 
+export interface CollegeHoliday {
+  id: string; // date string YYYY-MM-DD
+  date: string; // YYYY-MM-DD
+  name: string;
+  description?: string;
+  category?: 'gazetted' | 'restricted' | 'festival' | 'national' | 'institutional' | string;
+  typeLabel?: string; // e.g. "Gazetted Holiday", "National Holiday", "Festival"
+  isCollegeClosed: boolean;
+  symbol?: string; // e.g. "☬", "🇮🇳", "🦚", "🪔", "🎄", "🌙"
+  academicYear?: string; // "2025-2026"
+  createdAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+

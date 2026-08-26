@@ -1,10 +1,10 @@
 import React from 'react';
 import { 
-  X, Compass, LayoutDashboard, CalendarCheck, FileEdit, User, 
+  X, LayoutDashboard, CalendarCheck, FileEdit, User, 
   Bell, ShieldCheck, Clock, Wifi, WifiOff, ChevronRight, School,
-  QrCode, BookOpen, MapPin, Sparkles, Smartphone
+  QrCode, BookOpen, MapPin, Sparkles, Smartphone, Calendar, Building2
 } from 'lucide-react';
-import { UserProfile, NotificationItem, AttendanceSession } from '../types';
+import { UserProfile, NotificationItem, AttendanceSession, CollegeHoliday } from '../types';
 import { getDeviceDescription } from '../utils/device';
 
 interface MobileSidebarDrawerProps {
@@ -16,6 +16,9 @@ interface MobileSidebarDrawerProps {
   notifications: NotificationItem[];
   onOpenNotifications: () => void;
   onOpenQRScanner: () => void;
+  onOpenHolidaysModal?: () => void;
+  todayHoliday?: CollegeHoliday | null;
+  holidaysCount?: number;
   isOnline: boolean;
   todaySessions?: AttendanceSession[];
 }
@@ -29,6 +32,9 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
   notifications,
   onOpenNotifications,
   onOpenQRScanner,
+  onOpenHolidaysModal,
+  todayHoliday,
+  holidaysCount = 28,
   isOnline,
   todaySessions = []
 }) => {
@@ -213,6 +219,35 @@ export const MobileSidebarDrawer: React.FC<MobileSidebarDrawerProps> = ({
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-500" />
               </button>
+
+              {onOpenHolidaysModal && (
+                <button
+                  id="sidebar-link-holidays"
+                  onClick={() => {
+                    onClose();
+                    onOpenHolidaysModal();
+                  }}
+                  className="w-full px-4 py-3 flex items-center justify-between transition-colors text-left text-slate-200 hover:bg-slate-800/60 cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <Calendar className="w-4 h-4 text-emerald-400" />
+                    <div>
+                      <span className="text-sm">Academic Holidays</span>
+                      {todayHoliday && (
+                        <span className="block text-[10px] text-amber-400 font-semibold">
+                          Off today: {todayHoliday.name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      {holidaysCount} Days
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-500" />
+                  </div>
+                </button>
+              )}
             </div>
           </div>
 

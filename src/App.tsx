@@ -31,8 +31,10 @@ import { QRScannerModal } from './components/QRScannerModal';
 import { NotificationsModal } from './components/NotificationsModal';
 import { StudentLoginModal } from './components/StudentLoginModal';
 import { RevokedDeviceLogoutModal } from './components/RevokedDeviceLogoutModal';
+import { AcademicHolidaysModal } from './components/AcademicHolidaysModal';
 import { useStudentDeviceSecurity } from './hooks/useStudentDeviceSecurity';
-import { Compass, RefreshCw, KeyRound } from 'lucide-react';
+import { useHolidays } from './hooks/useHolidays';
+import { QrCode, RefreshCw, KeyRound } from 'lucide-react';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -40,6 +42,10 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isAccountLocked, setIsAccountLocked] = useState<boolean>(false);
   const [lockedReason, setLockedReason] = useState<string>('');
+
+  // Academic Holidays state
+  const { holidays, todayHoliday } = useHolidays();
+  const [isHolidaysModalOpen, setIsHolidaysModalOpen] = useState<boolean>(false);
 
   // Active navigation tab
   const [activeTab, setActiveTab] = useState<string>('dashboard');
@@ -536,7 +542,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-100 p-4">
         <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4 animate-bounce">
-          <Compass className="w-6 h-6" />
+          <QrCode className="w-6 h-6" />
         </div>
         <div className="flex items-center gap-2 text-sm text-slate-300">
           <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
@@ -565,7 +571,7 @@ export default function App() {
         <header className="border-b border-slate-800/80 bg-slate-900/60 px-4 sm:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Compass className="w-4 h-4" />
+              <QrCode className="w-4 h-4" />
             </div>
             <span className="font-bold text-sm tracking-tight text-white">Attend My Class</span>
           </div>
@@ -623,6 +629,8 @@ export default function App() {
         onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenQRScanner={() => setIsQRScannerOpen(true)}
         onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
+        onOpenHolidaysModal={() => setIsHolidaysModalOpen(true)}
+        todayHoliday={todayHoliday}
         isOnline={isOnline}
       />
 
@@ -636,6 +644,9 @@ export default function App() {
         notifications={notifications}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenQRScanner={() => setIsQRScannerOpen(true)}
+        onOpenHolidaysModal={() => setIsHolidaysModalOpen(true)}
+        todayHoliday={todayHoliday}
+        holidaysCount={holidays.length}
         isOnline={isOnline}
         todaySessions={todaySessions}
       />
@@ -650,6 +661,9 @@ export default function App() {
             stats={stats}
             teachers={teachers}
             subjectSummaries={subjectSummaries}
+            todayHoliday={todayHoliday}
+            holidays={holidays}
+            onOpenHolidaysModal={() => setIsHolidaysModalOpen(true)}
             onOpenQRScanner={() => setIsQRScannerOpen(true)}
             onNavigateTab={setActiveTab}
             onRequestCorrection={handleRequestCorrectionForSession}
@@ -665,6 +679,8 @@ export default function App() {
             selectedSubjectFilter={historySubjectFilter}
             onSelectSubjectFilter={setHistorySubjectFilter}
             onRequestCorrection={handleRequestCorrectionForSession}
+            holidays={holidays}
+            onOpenHolidaysModal={() => setIsHolidaysModalOpen(true)}
           />
         )}
 
@@ -695,6 +711,16 @@ export default function App() {
         onToggleSidebar={() => setIsSidebarOpen(prev => !prev)}
         isSidebarOpen={isSidebarOpen}
         notifications={notifications}
+      />
+
+      {/* Academic Holidays Schedule Modal */}
+      <AcademicHolidaysModal
+        isOpen={isHolidaysModalOpen}
+        onClose={() => setIsHolidaysModalOpen(false)}
+        holidays={holidays}
+        todayHoliday={todayHoliday}
+        userProfile={userProfile}
+        records={records}
       />
 
       {/* Daily Attendance QR Scanner Modal */}

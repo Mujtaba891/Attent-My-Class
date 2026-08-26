@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { 
   Calendar, CheckCircle2, XCircle, Filter, Search, ShieldCheck, 
   Clock, MapPin, User, FileEdit, AlertCircle, Layers, BookOpen,
-  GraduationCap
+  GraduationCap, Building2
 } from 'lucide-react';
-import { AttendanceSession, AttendanceRecord, SubjectAttendanceSummary } from '../types';
+import { AttendanceSession, AttendanceRecord, SubjectAttendanceSummary, CollegeHoliday } from '../types';
 
 interface HistoryViewProps {
   sessions: AttendanceSession[];
@@ -13,6 +13,8 @@ interface HistoryViewProps {
   selectedSubjectFilter?: string;
   onSelectSubjectFilter?: (subject: string) => void;
   onRequestCorrection: (session: AttendanceSession) => void;
+  holidays?: CollegeHoliday[];
+  onOpenHolidaysModal?: () => void;
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({
@@ -21,7 +23,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   subjectSummaries = [],
   selectedSubjectFilter = 'ALL',
   onSelectSubjectFilter,
-  onRequestCorrection
+  onRequestCorrection,
+  holidays = [],
+  onOpenHolidaysModal
 }) => {
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'PRESENT' | 'ABSENT'>('ALL');
   const [localSubjectFilter, setLocalSubjectFilter] = useState<string>(selectedSubjectFilter || 'ALL');
@@ -90,32 +94,45 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           </p>
         </div>
 
-        {/* Status Filter Pills */}
-        <div className="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-          <button
-            onClick={() => setFilterStatus('ALL')}
-            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-              filterStatus === 'ALL' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            All Sessions ({sessions.length})
-          </button>
-          <button
-            onClick={() => setFilterStatus('PRESENT')}
-            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-              filterStatus === 'PRESENT' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Present
-          </button>
-          <button
-            onClick={() => setFilterStatus('ABSENT')}
-            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-              filterStatus === 'ABSENT' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Absent
-          </button>
+        {/* Action Controls & Filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {onOpenHolidaysModal && (
+            <button
+              onClick={onOpenHolidaysModal}
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            >
+              <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Academic Holidays ({holidays.length})</span>
+            </button>
+          )}
+
+          {/* Status Filter Pills */}
+          <div className="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+            <button
+              onClick={() => setFilterStatus('ALL')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                filterStatus === 'ALL' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              All ({sessions.length})
+            </button>
+            <button
+              onClick={() => setFilterStatus('PRESENT')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                filterStatus === 'PRESENT' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Present ({records.length})
+            </button>
+            <button
+              onClick={() => setFilterStatus('ABSENT')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                filterStatus === 'ABSENT' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Absent ({Math.max(0, sessions.length - records.length)})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -236,6 +253,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           filteredSessions.map(session => {
             const record = recordMap.get(session.id);
             const isPresent = record?.status === 'Present' || record?.status === 'present';
+            const holidayOnDate = holidays.find(h => h.date === session.date || h.id === session.date);
 
             return (
               <div
@@ -255,7 +273,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </div>
 
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-semibold text-emerald-400">{session.subject}</span>
                         {session.subjectType && (
                           <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded">
@@ -264,6 +282,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         )}
                         <span className="text-slate-600">•</span>
                         <span className="text-xs text-slate-400">{session.startTime} – {session.endTime}</span>
+                        
+                        {holidayOnDate && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 flex items-center gap-1">
+                            <span>{holidayOnDate.symbol || '🎉'}</span>
+                            <span>Holiday: {holidayOnDate.name}</span>
+                          </span>
+                        )}
                       </div>
                       <h3 className="text-sm sm:text-base font-bold text-white mt-0.5">{session.topic}</h3>
                     </div>

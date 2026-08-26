@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { 
   CheckCircle2, XCircle, Clock, Calendar, BookOpen, User, 
   MapPin, AlertTriangle, TrendingUp, Sparkles, ChevronRight,
-  ShieldCheck, FileText, BarChart3, Compass, Layers, GraduationCap,
-  Building2, Phone, Mail, Award, CheckCircle
+  ShieldCheck, FileText, BarChart3, QrCode, Layers, GraduationCap,
+  Building2, Phone, Mail, Award, CheckCircle, Sun, Moon
 } from 'lucide-react';
 import { 
   UserProfile, AttendanceSession, AttendanceRecord, AttendanceStats, 
-  TeacherProfile, SubjectAttendanceSummary 
+  TeacherProfile, SubjectAttendanceSummary, CollegeHoliday 
 } from '../types';
 import { checkAttendanceWindowStatus } from '../utils/attendance';
 import { TimetableScheduleCard } from './TimetableScheduleCard';
@@ -20,6 +20,9 @@ interface DashboardViewProps {
   stats: AttendanceStats;
   teachers: TeacherProfile[];
   subjectSummaries: SubjectAttendanceSummary[];
+  holidays?: CollegeHoliday[];
+  todayHoliday?: CollegeHoliday | null;
+  onOpenHolidaysModal?: () => void;
   onOpenQRScanner: () => void;
   onNavigateTab: (tab: string) => void;
   onRequestCorrection: (session: AttendanceSession) => void;
@@ -33,6 +36,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   stats,
   teachers,
   subjectSummaries,
+  holidays = [],
+  todayHoliday = null,
+  onOpenHolidaysModal,
   onOpenQRScanner,
   onNavigateTab,
   onRequestCorrection,
@@ -50,41 +56,47 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const activeCourseName = userProfile.mdc || userProfile.major || userProfile.course || 'Undergraduate Programme';
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6">
       
       {/* Welcome Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-lg relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-48 h-48 sm:w-64 sm:h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
         
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">
-                {userProfile.semester || 'Semester 1'}{userProfile.section ? ` • ${userProfile.section}` : ''}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="text-[10px] sm:text-xs font-semibold px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">
+                {userProfile.semester || 'Sem 1'}{userProfile.section ? ` • Sec ${userProfile.section.toUpperCase()}` : ''}
               </span>
-              <span className="text-xs font-mono text-slate-400">
-                ID: {userProfile.rollNumber || userProfile.institutionalId || userProfile.studentId}
+              <span className="text-[10px] sm:text-xs font-mono text-slate-400">
+                {userProfile.rollNumber || userProfile.institutionalId || userProfile.studentId}
               </span>
               {teachers.length > 0 && (
-                <span className="text-xs font-medium px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full flex items-center gap-1">
+                <span className="text-[10px] sm:text-xs font-medium px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full hidden sm:inline-flex items-center gap-1">
                   <Building2 className="w-3 h-3" /> {teachers[0].department || 'College Faculty'}
+                </span>
+              )}
+              {todayHoliday && (
+                <span className="text-[10px] sm:text-xs font-bold px-2 py-0.5 bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-full inline-flex items-center gap-1">
+                  <span>{todayHoliday.symbol || '🎉'}</span>
+                  <span>Holiday Today</span>
                 </span>
               )}
             </div>
             
-            <h1 className="text-xl sm:text-2xl font-bold text-white mt-1.5">
+            <h1 className="text-base sm:text-xl font-bold text-white tracking-tight">
               Welcome back, {userProfile.fullName}
             </h1>
             
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-300 mt-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] sm:text-xs text-slate-300">
               {userProfile.major && (
                 <span>Major: <strong className="text-slate-100">{userProfile.major}</strong></span>
               )}
               {userProfile.minor && (
-                <span>Minor: <span className="text-slate-300">{userProfile.minor}</span></span>
+                <span>• Minor: <span className="text-slate-300">{userProfile.minor}</span></span>
               )}
               {userProfile.mdc && (
-                <span className="text-emerald-400 font-medium">MDC: {userProfile.mdc}</span>
+                <span className="text-emerald-400 font-medium">• MDC: {userProfile.mdc}</span>
               )}
               {!userProfile.major && !userProfile.mdc && (
                 <span className="text-slate-400">Course: {userProfile.course || 'Undergraduate Programme'}</span>
@@ -92,18 +104,75 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 pt-1 sm:pt-0">
+            {onOpenHolidaysModal && (
+              <button
+                onClick={onOpenHolidaysModal}
+                className="flex-1 sm:flex-initial px-3 py-1.5 sm:px-3.5 sm:py-2 bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-[11px] sm:text-xs rounded-xl border border-slate-700 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Holidays</span>
+              </button>
+            )}
+            
             <button
               id="dashboard-scan-btn"
               onClick={onOpenQRScanner}
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold text-sm rounded-xl shadow-lg hover:shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer"
+              className="flex-1 sm:flex-initial px-3.5 py-1.5 sm:px-4 sm:py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md hover:shadow-emerald-500/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Compass className="w-4 h-4" />
-              <span>{isPresentToday ? 'Scan Again / Re-verify' : 'Scan Classroom QR'}</span>
+              <QrCode className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>{isPresentToday ? 'Scan Again' : 'Scan Classroom QR'}</span>
             </button>
           </div>
         </div>
       </div>
+
+      {/* 🌟 TODAY IS AN OFFICIAL HOLIDAY / INSTITUTE CLOSED SPOTLIGHT BANNER */}
+      {todayHoliday && (
+        <div className="p-3 sm:p-4 bg-gradient-to-r from-emerald-950/70 via-slate-900 to-teal-950/60 border border-emerald-500/40 rounded-xl sm:rounded-2xl shadow-md space-y-2 relative overflow-hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xl sm:text-2xl shrink-0 shadow-inner">
+                {todayHoliday.symbol || '🎉'}
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase rounded bg-emerald-500 text-slate-950">
+                    Institute Closed Today
+                  </span>
+                  <span className="text-[10px] sm:text-xs text-emerald-400 font-medium truncate">
+                    {todayHoliday.typeLabel || 'Gazetted Holiday'}
+                  </span>
+                </div>
+                <h2 className="text-xs sm:text-sm font-bold text-white truncate mt-0.5">
+                  {todayHoliday.name}
+                </h2>
+                {todayHoliday.description && (
+                  <p className="text-[10px] sm:text-xs text-slate-300 line-clamp-1 sm:line-clamp-2">
+                    {todayHoliday.description}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {onOpenHolidaysModal && (
+              <button
+                onClick={onOpenHolidaysModal}
+                className="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-[10px] sm:text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              >
+                <Calendar className="w-3 h-3 text-emerald-400" />
+                <span className="hidden sm:inline">All Holidays</span>
+                <span className="sm:hidden">Calendar</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs text-emerald-400/90 pt-1.5 border-t border-emerald-500/15">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span className="truncate">Regular classes are off today. Attendance is suspended.</span>
+          </div>
+        </div>
+      )}
 
       {/* Attendance Warning if below 75% */}
       {isBelowThreshold && (
@@ -315,6 +384,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 📅 DAILY MASTER TIMETABLE & LECTURE SLOTS (10:00 AM - 3:20 PM) */}
       <TimetableScheduleCard
         userProfile={userProfile}
+        holidays={holidays}
+        todayHoliday={todayHoliday}
+        onOpenHolidaysModal={onOpenHolidaysModal}
         onOpenVacAecModal={() => setShowVacAecModal(true)}
         onOpenQRScanner={onOpenQRScanner}
       />
@@ -337,10 +409,40 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </p>
                 </div>
               </div>
+
+              {todayHoliday && (
+                <span className="text-[11px] font-bold px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full flex items-center gap-1.5">
+                  <span>{todayHoliday.symbol || '🏛️'}</span>
+                  <span>Institute Closed</span>
+                </span>
+              )}
             </div>
 
             <div className="p-5 space-y-6">
-              {todaySessions.length === 0 ? (
+              {todayHoliday?.isCollegeClosed ? (
+                <div className="text-center py-10 px-4 bg-slate-950/60 rounded-2xl border border-emerald-500/30 space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-2xl">
+                    {todayHoliday.symbol || '🎉'}
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white">
+                      Institute Closed: {todayHoliday.name}
+                    </h3>
+                    <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
+                      {todayHoliday.description || 'Classes and attendance sessions are suspended in observance of the official holiday.'}
+                    </p>
+                  </div>
+                  {onOpenHolidaysModal && (
+                    <button
+                      onClick={onOpenHolidaysModal}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition-colors inline-flex items-center gap-2 cursor-pointer mt-2"
+                    >
+                      <Calendar className="w-4 h-4 text-emerald-400" />
+                      <span>View All Academic Holidays</span>
+                    </button>
+                  )}
+                </div>
+              ) : todaySessions.length === 0 ? (
                 <div className="text-center py-8 text-slate-400 text-sm bg-slate-950/50 rounded-xl border border-slate-800/50">
                   No classes scheduled for today.
                 </div>
@@ -452,7 +554,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               onClick={onOpenQRScanner}
                               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow whitespace-nowrap"
                             >
-                              <Compass className="w-3.5 h-3.5" />
+                              <QrCode className="w-3.5 h-3.5" />
                               <span>Scan QR</span>
                             </button>
                           )}

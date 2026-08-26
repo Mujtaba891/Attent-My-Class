@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { 
   Clock, Calendar, BookOpen, MapPin, 
   Sparkles, CheckCircle2, AlertCircle, ChevronRight,
-  ExternalLink, Layers, ShieldCheck, Flame, Compass
+  ExternalLink, Layers, ShieldCheck, Flame, QrCode, Building2
 } from 'lucide-react';
-import { UserProfile } from '../types';
+import { UserProfile, CollegeHoliday } from '../types';
 import { getStudentDailySchedule, getSectionAllotment, MASTER_SLOT_DEFINITIONS } from '../data/timetableData';
 
 interface TimetableScheduleCardProps {
   userProfile?: UserProfile | null;
+  holidays?: CollegeHoliday[];
+  todayHoliday?: CollegeHoliday | null;
+  onOpenHolidaysModal?: () => void;
   onOpenVacAecModal: () => void;
   onOpenQRScanner: () => void;
 }
@@ -24,6 +27,9 @@ const DAYS_OF_WEEK = [
 
 export const TimetableScheduleCard: React.FC<TimetableScheduleCardProps> = ({
   userProfile,
+  holidays = [],
+  todayHoliday = null,
+  onOpenHolidaysModal,
   onOpenVacAecModal,
   onOpenQRScanner
 }) => {
@@ -51,11 +57,11 @@ export const TimetableScheduleCard: React.FC<TimetableScheduleCardProps> = ({
             <Calendar className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
                 Daily Academic Timetable & Lecture Slots
               </h2>
-              <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full">
                 {sectionInfo.section} • {sectionInfo.group}
               </span>
             </div>
@@ -65,15 +71,27 @@ export const TimetableScheduleCard: React.FC<TimetableScheduleCardProps> = ({
           </div>
         </div>
 
-        {/* Action Button to Open VAC & AEC Directory Modal */}
-        <button
-          onClick={onOpenVacAecModal}
-          className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-400 hover:text-emerald-300 rounded-xl flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto shadow-sm"
-        >
-          <BookOpen className="w-4 h-4 text-emerald-400" />
-          <span>VAC & AEC Room Directory</span>
-          <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-        </button>
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {onOpenHolidaysModal && (
+            <button
+              onClick={onOpenHolidaysModal}
+              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 hover:text-white rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            >
+              <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Holidays ({holidays.length})</span>
+            </button>
+          )}
+
+          <button
+            onClick={onOpenVacAecModal}
+            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-400 hover:text-emerald-300 rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+            <span>VAC & AEC Rooms</span>
+            <ExternalLink className="w-3 h-3 opacity-70" />
+          </button>
+        </div>
       </div>
 
       {/* Days Switcher Tabs (Mon to Sat) */}
@@ -104,8 +122,34 @@ export const TimetableScheduleCard: React.FC<TimetableScheduleCardProps> = ({
         })}
       </div>
 
-      {/* Currently Active Live Slot Alert Banner */}
-      {isToday && activeSlot && (
+      {/* Holiday Alert for Today if Institute is Off */}
+      {isToday && todayHoliday && todayHoliday.isCollegeClosed && (
+        <div className="p-3 sm:p-4 bg-gradient-to-r from-emerald-950/60 via-slate-900 to-slate-900 border border-emerald-500/50 rounded-xl flex items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-xl sm:text-2xl shrink-0">{todayHoliday.symbol || '🎉'}</span>
+            <div className="min-w-0">
+              <span className="font-bold text-white text-xs sm:text-sm block truncate">
+                Institute Closed Today: {todayHoliday.name}
+              </span>
+              <span className="text-slate-300 text-[10px] sm:text-[11px] line-clamp-1">
+                {todayHoliday.description || 'Classes are suspended for the holiday.'}
+              </span>
+            </div>
+          </div>
+
+          {onOpenHolidaysModal && (
+            <button
+              onClick={onOpenHolidaysModal}
+              className="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] sm:text-xs rounded-lg transition-colors cursor-pointer shrink-0"
+            >
+              Calendar
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Currently Active Live Slot Alert Banner (if not closed) */}
+      {isToday && !todayHoliday?.isCollegeClosed && activeSlot && (
         <div className="p-4 bg-gradient-to-r from-emerald-950/60 via-slate-900 to-slate-900 border border-emerald-500/50 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg ring-1 ring-emerald-500/20">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center animate-pulse">
@@ -133,7 +177,7 @@ export const TimetableScheduleCard: React.FC<TimetableScheduleCardProps> = ({
             onClick={onOpenQRScanner}
             className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
-            <Compass className="w-4 h-4" />
+            <QrCode className="w-4 h-4" />
             <span>Mark Attendance</span>
           </button>
         </div>
