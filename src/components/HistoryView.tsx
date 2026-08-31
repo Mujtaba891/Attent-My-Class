@@ -5,6 +5,7 @@ import {
   GraduationCap, Building2
 } from 'lucide-react';
 import { AttendanceSession, AttendanceRecord, SubjectAttendanceSummary, CollegeHoliday } from '../types';
+import { cleanInstructorName } from '../utils/attendance';
 
 interface HistoryViewProps {
   sessions: AttendanceSession[];
@@ -216,7 +217,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-800/80 text-xs text-slate-300">
             <div className="flex items-center gap-2">
               <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>Instructor: <strong>{activeSubjectSummary.instructor || 'Faculty'}</strong></span>
+              <span>Instructor: <strong>{cleanInstructorName(activeSubjectSummary.instructor)}</strong></span>
             </div>
             <div className="flex items-center gap-2">
               <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -312,7 +313,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
                   <div className="flex flex-wrap items-center gap-4">
                     <span className="flex items-center gap-1 text-slate-300">
-                      <User className="w-3.5 h-3.5 text-slate-500" /> {session.instructor}
+                      <User className="w-3.5 h-3.5 text-slate-500" /> {cleanInstructorName(session.instructor)}
                     </span>
                     <span className="flex items-center gap-1 text-slate-300">
                       <MapPin className="w-3.5 h-3.5 text-slate-500" /> {session.classroom}

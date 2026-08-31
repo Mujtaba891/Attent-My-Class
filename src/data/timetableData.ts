@@ -298,6 +298,68 @@ export interface ResolvedDailySlot {
 }
 
 /**
+ * Mutable in-memory store for dynamic schedule synced from Firestore (timetableSchedule/schedule_master)
+ */
+let dynamicScheduleMaster: any = null;
+
+export function updateTimetableFromFirestore(data: any): void {
+  if (!data) return;
+  dynamicScheduleMaster = data;
+
+  // If sectionMatrix is present, update / merge into SECTION_ALLOTMENTS
+  if (data.sectionMatrix && typeof data.sectionMatrix === 'object') {
+    Object.entries(data.sectionMatrix).forEach(([secKey, secVal]: [string, any]) => {
+      const formattedKey = secKey.startsWith('Section') ? secKey : `Section ${secKey}`;
+      const group: 'Group 1' | 'Group 2' = ['A', 'B', 'C', 'D', 'E', 'F'].includes(secKey.toUpperCase()) ? 'Group 1' : 'Group 2';
+      
+      const monWedCode = secVal.vacMonWed || 'ESE';
+      const thuSatCode = secVal.vacThuSat || 'H&W';
+      const vacRoom = secVal.vacRoom || secVal.majorRoom || 'Allocated Room';
+
+      const monWedCourse = VAC_COURSES.find(c => c.code.toUpperCase().includes(monWedCode.toUpperCase()) || c.name.toLowerCase().includes(monWedCode.toLowerCase())) || {
+        code: monWedCode,
+        name: monWedCode === 'ESE' ? 'Environmental Science' : monWedCode === 'UIN' ? 'Understanding India' : monWedCode === 'DTSO' ? 'Digital Technological Solutions' : 'Health And Wellness'
+      };
+
+      const thuSatCourse = VAC_COURSES.find(c => c.code.toUpperCase().includes(thuSatCode.toUpperCase()) || c.name.toLowerCase().includes(thuSatCode.toLowerCase())) || {
+        code: thuSatCode,
+        name: thuSatCode === 'ESE' ? 'Environmental Science' : thuSatCode === 'UIN' ? 'Understanding India' : thuSatCode === 'DTSO' ? 'Digital Technological Solutions' : 'Health And Wellness'
+      };
+
+      SECTION_ALLOTMENTS[formattedKey] = {
+        section: formattedKey,
+        group,
+        vacMonWed: {
+          code: monWedCourse.code,
+          name: monWedCourse.name,
+          room: vacRoom,
+          timing: '2:00 PM – 2:40 PM',
+          period: 'Period VIII'
+        },
+        vacThuSat: {
+          code: thuSatCourse.code,
+          name: thuSatCourse.name,
+          room: vacRoom,
+          timing: '2:00 PM – 2:40 PM',
+          period: 'Period VIII'
+        },
+        aecEnglish: {
+          code: 'ENL122A',
+          name: 'English Communication Skills',
+          room: secVal.aecRoom || vacRoom,
+          days: secVal.aecDays === 'Thu-Sat' ? 'Thursday-Saturday' : 'Monday-Wednesday',
+          timing: '2:40 PM – 3:20 PM'
+        }
+      };
+    });
+  }
+}
+
+export function getDynamicScheduleMaster(): any {
+  return dynamicScheduleMaster;
+}
+
+/**
  * Gets student's section allotment info with fallback
  */
 export function getSectionAllotment(sectionName?: string): SectionAllotment {

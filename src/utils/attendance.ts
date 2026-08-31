@@ -118,6 +118,58 @@ export function getEnrolledSubjects(userProfile?: UserProfile | null): { name: s
 }
 
 /**
+ * Strips designations (e.g. Assistant Professor / Faculty, Professor, Dr., etc.)
+ * returning simple clean name (e.g. "Afshana")
+ */
+export function cleanInstructorName(rawName?: string): string {
+  if (!rawName) return 'Faculty';
+  let cleaned = rawName.trim();
+  // Remove "Instructor:" prefix if present
+  cleaned = cleaned.replace(/^Instructor\s*:\s*/i, '');
+  // Remove designations / titles like "Assistant Professor / Faculty", "Assistant Professor", etc.
+  cleaned = cleaned.replace(/^(Assistant\s+Professor\s*\/?\s*Faculty|Assistant\s+Professor|Associate\s+Professor|Professor|Faculty\s+Member|Faculty|Dr\.|Prof\.|Mr\.|Ms\.|Mrs\.)[\s\:\-]+/i, '');
+  cleaned = cleaned.replace(/^Assistant\s+Professor\s*\/?\s*Faculty\s*/i, '');
+  cleaned = cleaned.replace(/Assistant\s+Professor\s*\/?\s*Faculty/gi, '').trim();
+  
+  if (!cleaned || cleaned.toLowerCase() === 'faculty' || cleaned.toLowerCase() === 'faculty member') {
+    return 'Faculty';
+  }
+  return cleaned;
+}
+
+/**
+ * Helper to derive standard schedule timing based on subject type and course name
+ */
+export function getStandardScheduleForCourse(subjectName: string, subjectType: string): { timing: string; defaultRoom?: string } {
+  const norm = (subjectName || '').toLowerCase().trim();
+  const type = (subjectType || '').toLowerCase().trim();
+
+  if (type === 'minor' || norm.includes('minor') || norm.includes('applied it')) {
+    return { timing: '10:40 AM – 11:20 AM (Period II)', defaultRoom: 'IT Department Room 1' };
+  }
+  if (type === 'major' || norm.includes('major') || norm.includes('information technology')) {
+    return { timing: '11:20 AM – 12:00 PM (Period III)', defaultRoom: 'IT Department Hall' };
+  }
+  if (type === 'mdc' || norm.includes('mdc') || norm.includes('geology') || norm.includes('multidisciplinary')) {
+    return { timing: '10:00 AM – 10:40 AM (Mon–Wed)', defaultRoom: 'Geology Dept / Room 1' };
+  }
+  if (type === 'skill' || type === 'sec' || norm.includes('skill') || norm.includes('sec') || norm.includes('html') || norm.includes('web design')) {
+    return { timing: '10:00 AM – 10:40 AM (Thu–Sat)', defaultRoom: 'Computer Lab 1' };
+  }
+  if (type === 'vac' || norm.includes('vac') || norm.includes('environmental') || norm.includes('understanding india') || norm.includes('health') || norm.includes('digital')) {
+    return { timing: '2:00 PM – 2:40 PM (Period VIII)', defaultRoom: 'Allocated Room' };
+  }
+  if (type === 'aec' || norm.includes('aec') || norm.includes('english') || norm.includes('communicative')) {
+    return { timing: '2:40 PM – 3:20 PM (Period IX)', defaultRoom: 'English Dept Room 4' };
+  }
+  if (type === 'practical' || type === 'lab' || norm.includes('lab') || norm.includes('practical')) {
+    return { timing: '12:00 PM – 02:00 PM (Lab Slot)', defaultRoom: 'Practical Laboratory' };
+  }
+
+  return { timing: '10:00 AM – 10:40 AM', defaultRoom: 'Main Classroom' };
+}
+
+/**
  * Finds teacher details and room/timing for a specific subject
  */
 export function findTeacherDetailsForSubject(
@@ -131,12 +183,11 @@ export function findTeacherDetailsForSubject(
   department?: string;
 } {
   const normSub = subjectName.trim().toLowerCase();
+  const standardSchedule = getStandardScheduleForCourse(subjectName, subjectType);
 
   for (const teacher of teachers) {
-    const teacherName = teacher.name 
-      ? `${teacher.designation ? teacher.designation + ' ' : ''}${teacher.name}`.trim()
-      : 'Faculty';
-    const teacherRoom = teacher.assignedRoom || teacher.officeLocation || 'Classroom TBA';
+    const teacherName = cleanInstructorName(teacher.name || 'Faculty');
+    const teacherRoom = teacher.assignedRoom || teacher.officeLocation || standardSchedule.defaultRoom || 'Classroom';
     const teacherDept = teacher.department;
 
     // 1. Check teacher's assignments array
@@ -150,7 +201,7 @@ export function findTeacherDetailsForSubject(
         return {
           instructor: teacherName,
           classroom: exactAssign.room || teacherRoom,
-          scheduleTime: exactAssign.startTime && exactAssign.endTime ? `${exactAssign.startTime} – ${exactAssign.endTime}` : undefined,
+          scheduleTime: exactAssign.startTime && exactAssign.endTime ? `${exactAssign.startTime} – ${exactAssign.endTime}` : standardSchedule.timing,
           department: teacherDept
         };
       }
@@ -163,7 +214,7 @@ export function findTeacherDetailsForSubject(
         return {
           instructor: teacherName,
           classroom: anyAssign.room || teacherRoom,
-          scheduleTime: anyAssign.startTime && anyAssign.endTime ? `${anyAssign.startTime} – ${anyAssign.endTime}` : undefined,
+          scheduleTime: anyAssign.startTime && anyAssign.endTime ? `${anyAssign.startTime} – ${anyAssign.endTime}` : standardSchedule.timing,
           department: teacherDept
         };
       }
@@ -174,7 +225,7 @@ export function findTeacherDetailsForSubject(
       return {
         instructor: teacherName,
         classroom: teacherRoom,
-        scheduleTime: undefined,
+        scheduleTime: standardSchedule.timing,
         department: teacherDept
       };
     }
@@ -184,16 +235,16 @@ export function findTeacherDetailsForSubject(
       return {
         instructor: teacherName,
         classroom: teacherRoom,
-        scheduleTime: undefined,
+        scheduleTime: standardSchedule.timing,
         department: teacherDept
       };
     }
   }
 
   return {
-    instructor: 'Faculty Member',
-    classroom: 'Classroom TBA',
-    scheduleTime: undefined,
+    instructor: 'Faculty',
+    classroom: standardSchedule.defaultRoom || 'Classroom',
+    scheduleTime: standardSchedule.timing,
     department: undefined
   };
 }

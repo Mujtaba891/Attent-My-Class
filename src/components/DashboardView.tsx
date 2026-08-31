@@ -9,7 +9,7 @@ import {
   UserProfile, AttendanceSession, AttendanceRecord, AttendanceStats, 
   TeacherProfile, SubjectAttendanceSummary, CollegeHoliday 
 } from '../types';
-import { checkAttendanceWindowStatus } from '../utils/attendance';
+import { checkAttendanceWindowStatus, cleanInstructorName } from '../utils/attendance';
 import { TimetableScheduleCard } from './TimetableScheduleCard';
 import { VacAecScheduleModal } from './VacAecScheduleModal';
 
@@ -326,7 +326,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="flex items-center gap-2">
                       <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">
-                        <strong className="text-slate-200">Instructor:</strong> {sub.instructor || 'Faculty Member'}
+                        <strong className="text-slate-200">Instructor:</strong> {cleanInstructorName(sub.instructor)}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -483,7 +483,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <User className="w-4 h-4 text-slate-400 shrink-0" />
                           <div>
                             <p className="text-[10px] text-slate-400">Instructor</p>
-                            <p className="font-semibold truncate">{session.instructor}</p>
+                            <p className="font-semibold truncate">{cleanInstructorName(session.instructor)}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 text-slate-300">

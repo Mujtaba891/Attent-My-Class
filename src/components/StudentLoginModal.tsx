@@ -78,7 +78,6 @@ export const StudentLoginModal: React.FC<StudentLoginModalProps> = ({
         setIsSubmitting(false);
         return;
       }
-      console.error('Google login error:', err);
       if (err?.message?.includes('Hardware mismatch') || err?.message?.includes('Account locked')) {
         const lockedProfile: UserProfile = {
           id: auth.currentUser?.uid || 'student',
@@ -95,7 +94,12 @@ export const StudentLoginModal: React.FC<StudentLoginModalProps> = ({
         onClose();
         return;
       }
-      if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        console.info('Google sign-in popup closed by student.');
+      } else if (err?.code === 'auth/popup-blocked') {
+        setErrorMsg('Sign-in popup was blocked by your browser. Please allow popups or use Username & Password.');
+      } else {
+        console.error('Google login error:', err);
         setErrorMsg(err?.message || 'Google sign-in failed. Please try with username/password.');
       }
     } finally {

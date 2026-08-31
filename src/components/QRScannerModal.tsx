@@ -321,90 +321,68 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
       // -------------------------------------------------------------
       setStatusMessage('Verifying active session with Faculty...');
 
-      // Step A: Query Firestore collection 'attendanceSessions' with document ID sessionId (or fallback query)
-      let foundSessionDoc: any = null;
+      // 1. Fetch exact session document from 'attendanceSessions' using payload.sessionId
+      const sessionRef = doc(db, 'attendanceSessions', sessionId);
+      const sessionSnap = await getDoc(sessionRef).catch(() => null);
+
       let sessionData: any = null;
 
-      const directSessionRef = doc(db, 'attendanceSessions', sessionId);
-      const directSnap = await getDoc(directSessionRef).catch(() => null);
-
-      if (directSnap && directSnap.exists()) {
-        foundSessionDoc = directSnap;
-        sessionData = directSnap.data();
+      if (sessionSnap && sessionSnap.exists()) {
+        sessionData = sessionSnap.data();
       } else {
-        // Fallback query where id == sessionId or sessionToken == sessionId
+        // Query fallback by id field in attendanceSessions if doc ID key differs
         const sessionsCol = collection(db, 'attendanceSessions');
         const q1 = query(sessionsCol, where('id', '==', sessionId));
         const qSnap1 = await getDocs(q1).catch(() => null);
-        
         if (qSnap1 && !qSnap1.empty) {
-          foundSessionDoc = qSnap1.docs[0];
-          sessionData = foundSessionDoc.data();
-        } else {
-          // Fallback check in 'sessions' collection
-          const legacySessionRef = doc(db, 'sessions', sessionId);
-          const legacySnap = await getDoc(legacySessionRef).catch(() => null);
-          if (legacySnap && legacySnap.exists()) {
-            foundSessionDoc = legacySnap;
-            sessionData = legacySnap.data();
-          } else {
-            const qLegacy = query(collection(db, 'sessions'), where('sessionToken', '==', qrToken || sessionId));
-            const qSnapLegacy = await getDocs(qLegacy).catch(() => null);
-            if (qSnapLegacy && !qSnapLegacy.empty) {
-              foundSessionDoc = qSnapLegacy.docs[0];
-              sessionData = foundSessionDoc.data();
-            }
-          }
+          sessionData = qSnap1.docs[0].data();
         }
       }
 
-      // Step B: Check if session document exists
       if (!sessionData) {
-        throw new Error('No active attendance session found in Firestore for this class. Ask teacher to launch session.');
+        throw new Error('No active attendance session found in Firestore.');
       }
 
-      // Step C: Check Session Status & Time Window
-      const isSessionActive = sessionData.status === 'active' || 
-        (sessionData.status === undefined && sessionData.isActive === true);
+      // 2. Check if active (both boolean active/isActive and string status)
+      const isSessionActive = sessionData.active !== false && 
+        sessionData.isActive !== false && 
+        (sessionData.status === 'active' || sessionData.active === true || sessionData.status === undefined);
 
       if (!isSessionActive) {
-        throw new Error('Session is currently closed by Faculty.');
+        throw new Error('Attendance session is closed or inactive.');
       }
 
+      // Time window check
       const nowEpoch = Date.now();
-      // Check session.endEpoch
       if (sessionData.endEpoch && typeof sessionData.endEpoch === 'number' && nowEpoch > sessionData.endEpoch) {
         throw new Error('Attendance session time window has expired.');
       }
-      // Check qrPayload.validUntil
       if (validUntil && typeof validUntil === 'number' && nowEpoch > validUntil) {
         throw new Error('Attendance session time window has expired.');
       }
-      // Check sessionData.validUntil
       if (sessionData.validUntil && typeof sessionData.validUntil === 'number' && nowEpoch > sessionData.validUntil) {
         throw new Error('Attendance session time window has expired.');
       }
 
-      // Step D: Validate Token (Anti-Proxy Check)
+      // Token verification (Anti-Proxy Check)
       const firestoreToken = sessionData.token || sessionData.sessionToken || sessionData.currentToken;
-      if (qrToken && firestoreToken) {
-        if (qrToken !== firestoreToken) {
-          throw new Error('QR Code expired! Scan the updated QR displayed on screen.');
-        }
+      if (qrToken && firestoreToken && qrToken !== firestoreToken) {
+        throw new Error('QR token mismatch or expired. Scan the latest QR on screen.');
       }
 
       // -------------------------------------------------------------
-      // 4. MARK ATTENDANCE IN FIRESTORE
+      // 3. MARK ATTENDANCE IN FIRESTORE
       // -------------------------------------------------------------
       setStatusMessage('Marking attendance in Firestore...');
       const recordDocId = `${sessionId}_${studentId}`;
       const nowIso = new Date().toISOString();
-      const attendanceDate = sessionData.date || qrDate || nowIso.split('T')[0];
+      const formattedMarkedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const attendanceDate = payload.date || sessionData.date || qrDate || nowIso.split('T')[0];
 
       const newAttendanceRecord: AttendanceRecord = {
         id: recordDocId,
         sessionId: sessionId,
-        classId: sessionData.classId || classId || '',
+        classId: payload.classId || sessionData.classId || '',
         studentId: studentId,
         studentUid: studentId,
         studentName: studentData?.fullName || userProfile.fullName,
@@ -416,11 +394,11 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
         verificationMethod: 'QR_SCAN',
         scannedToken: qrToken || '',
         deviceId: currentDeviceId,
-        markedAt: nowIso,
+        markedAt: formattedMarkedAt,
         updatedAt: nowIso,
         timestamp: nowIso,
         exactServerTime: serverTimestamp(),
-        subject: sessionData.subject || userProfile.mdc || userProfile.major || 'Class Lecture'
+        subject: payload.subject || sessionData.subject || userProfile.mdc || userProfile.major || 'Class Lecture'
       };
 
       // Write to Firestore collection 'attendance' with doc ID: `${sessionId}_${studentId}`

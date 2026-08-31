@@ -14,9 +14,11 @@ import {
   calculateSubjectAttendanceStats,
   getEnrolledSubjects,
   resolveSubjectNameForSession,
-  findTeacherDetailsForSubject
+  findTeacherDetailsForSubject,
+  cleanInstructorName
 } from './utils/attendance';
 import { isDeviceRevoked, clearStudentSession } from './utils/studentSecurity';
+import { updateTimetableFromFirestore } from './data/timetableData';
 
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -183,48 +185,29 @@ export default function App() {
             createdAt: data.createdAt || data.timestamp || new Date().toISOString()
           });
         });
-        if (list.length > 0) {
-          setSessions(list);
-        } else {
-          // If attendanceSessions is empty, try legacy sessions collection
-          const altRef = collection(db, 'sessions');
-          getDocs(altRef).then(altSnap => {
-            if (altSnap && !altSnap.empty) {
-              const altList: AttendanceSession[] = [];
-              altSnap.forEach(ad => {
-                const data = ad.data();
-                altList.push({
-                  id: ad.id,
-                  sessionToken: data.sessionToken || ad.id,
-                  subject: data.subject || data.course || 'Class Lecture',
-                  subjectType: data.subjectType || data.type || '',
-                  className: data.className || data.classId || '',
-                  classId: data.classId,
-                  topic: data.topic || data.title || `${data.subject || 'Classroom'} Lecture`,
-                  classroom: data.classroom || data.room || 'Classroom',
-                  instructor: data.instructor || data.teacher || 'Faculty Member',
-                  date: data.date || new Date().toISOString().split('T')[0],
-                  startTime: data.startTime || '10:00 AM',
-                  endTime: data.endTime || '10:40 AM',
-                  windowStartMinutes: typeof data.windowStartMinutes === 'number' ? data.windowStartMinutes : 600,
-                  windowEndMinutes: typeof data.windowEndMinutes === 'number' ? data.windowEndMinutes : 640,
-                  isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
-                  createdAt: data.createdAt || new Date().toISOString()
-                });
-              });
-              setSessions(altList);
-            } else {
-              setSessions([]);
-            }
-          }).catch(() => {
-            setSessions([]);
-          });
-        }
+        // Exclude legacy alias documents if any remain
+        const filteredList = list.filter(s => s.id !== 'active_session' && s.id !== 'active' && s.id !== 'current');
+        setSessions(filteredList);
       }, (err) => {
         console.warn('AttendanceSessions snapshot notice:', err);
       });
     } catch (err) {
       console.warn('Sessions listener error:', err);
+    }
+
+    // Real-time listener for timetable schedule from Firestore (timetableSchedule/schedule_master)
+    let unsubscribeTimetable: (() => void) | null = null;
+    try {
+      const timetableDocRef = doc(db, 'timetableSchedule', 'schedule_master');
+      unsubscribeTimetable = onSnapshot(timetableDocRef, (snapshot) => {
+        if (snapshot.exists()) {
+          updateTimetableFromFirestore(snapshot.data());
+        }
+      }, (err) => {
+        console.warn('TimetableSchedule snapshot notice:', err);
+      });
+    } catch (err) {
+      console.warn('TimetableSchedule listener error:', err);
     }
 
     // Immediate Auth listener
@@ -263,6 +246,12 @@ export default function App() {
           setLockedReason(profile.lockReason || 'Single-device binding security restriction');
           setIsLoading(false);
           return;
+        }
+
+        // Auto-assign Geology to MDC if not set
+        if (!profile.mdc || !profile.mdc.trim()) {
+          profile = { ...profile, mdc: 'Geology' };
+          updateDoc(sourceDocRef, { mdc: 'Geology' }).catch(() => {});
         }
 
         const authorizedId = profile.authorizedDeviceId || profile.boundDeviceId;
@@ -432,6 +421,7 @@ export default function App() {
       if (unsubscribeNotifs) unsubscribeNotifs();
       if (unsubscribeSessions) unsubscribeSessions();
       if (unsubscribeAdmins) unsubscribeAdmins();
+      if (unsubscribeTimetable) unsubscribeTimetable();
     };
   }, []);
 
@@ -453,7 +443,7 @@ export default function App() {
       sessionMap.set(s.id, {
         ...s,
         subject: resolvedSub,
-        instructor: s.instructor || teacherDetails.instructor,
+        instructor: cleanInstructorName(s.instructor || teacherDetails.instructor),
         classroom: s.classroom || teacherDetails.classroom
       });
     });
@@ -476,7 +466,7 @@ export default function App() {
           classId: rec.classId,
           topic: rec.notes || `${resolvedSub} Lecture`,
           classroom: teacherDetails.classroom || 'Classroom',
-          instructor: rec.markedBy || teacherDetails.instructor || 'Faculty Member',
+          instructor: cleanInstructorName(rec.markedBy || teacherDetails.instructor || 'Faculty'),
           date: rec.date || (rec.timestamp ? String(rec.timestamp).split('T')[0] : new Date().toISOString().split('T')[0]),
           startTime: teacherDetails.scheduleTime?.split('–')[0]?.trim() || '10:00 AM',
           endTime: teacherDetails.scheduleTime?.split('–')[1]?.trim() || '10:40 AM',

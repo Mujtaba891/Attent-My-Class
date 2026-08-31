@@ -124,8 +124,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
         semester: semester,
         section: section,
         major: 'Information Technology',
-        minor: 'Geology',
-        mdc: 'English',
+        minor: 'Applied IT',
+        mdc: 'Geology',
         skills: 'HTML & Web Design',
         vac1: 'Environmental Studies',
         vac2: 'Ethics & Values',
@@ -206,8 +206,8 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
         semester: semester,
         section: section,
         major: 'Information Technology',
-        minor: 'Geology',
-        mdc: 'English',
+        minor: 'Applied IT',
+        mdc: 'Geology',
         skills: 'HTML & Web Design',
         vac1: 'Environmental Studies',
         vac2: 'Ethics & Values',
@@ -239,8 +239,13 @@ export const RegistrationFlow: React.FC<RegistrationFlowProps> = ({
 
       onRegistrationComplete(newProfile);
     } catch (err: any) {
-      console.error('Google registration error:', err);
-      if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        // User closed or cancelled the popup window
+        console.info('Google registration popup closed by student.');
+      } else if (err?.code === 'auth/popup-blocked') {
+        setFormError('Registration popup was blocked by your browser. Please allow popups or register with Email/Password.');
+      } else {
+        console.error('Google registration error:', err);
         setFormError(err?.message || 'Google registration failed. Please try with email/password.');
       }
     } finally {

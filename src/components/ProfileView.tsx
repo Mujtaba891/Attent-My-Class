@@ -60,7 +60,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [editSection, setEditSection] = useState<string>(userProfile.section || 'Section A');
   const [editMajor, setEditMajor] = useState<string>(userProfile.major || '');
   const [editMinor, setEditMinor] = useState<string>(userProfile.minor || '');
-  const [editMdc, setEditMdc] = useState<string>(userProfile.mdc || '');
+  const [editMdc, setEditMdc] = useState<string>(userProfile.mdc || 'Geology');
   const [editSkills, setEditSkills] = useState<string>(userProfile.skills || '');
   const [editVac1, setEditVac1] = useState<string>(userProfile.vac1 || '');
   const [editVac2, setEditVac2] = useState<string>(userProfile.vac2 || '');
@@ -125,7 +125,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setEditSection(userProfile.section || 'Section A');
     setEditMajor(userProfile.major || '');
     setEditMinor(userProfile.minor || '');
-    setEditMdc(userProfile.mdc || '');
+    setEditMdc(userProfile.mdc || 'Geology');
     setEditSkills(userProfile.skills || '');
     setEditVac1(userProfile.vac1 || '');
     setEditVac2(userProfile.vac2 || '');
