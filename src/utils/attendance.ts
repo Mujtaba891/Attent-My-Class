@@ -440,19 +440,41 @@ export function calculateSubjectAttendanceStats(
   return result;
 }
 
-export function getCorrectionQuotaInfo(requests: CorrectionRequest[], targetMonthKey?: string) {
+export function getCorrectionQuotaInfo(
+  requests: CorrectionRequest[],
+  targetSubject?: string,
+  targetMonthKey?: string
+) {
   const currentMonthKey = targetMonthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  
+  // Filter by month
   const monthlyRequests = requests.filter(r => r.monthKey === currentMonthKey);
-  const used = monthlyRequests.length;
-  const remaining = Math.max(0, 2 - used);
-  const isLimitReached = used >= 2;
+  
+  // Filter by subject if specified
+  const subjectRequests = targetSubject 
+    ? monthlyRequests.filter(r => (r.subject || '').trim().toLowerCase() === targetSubject.trim().toLowerCase())
+    : monthlyRequests;
+
+  const used = subjectRequests.length;
+  const limit = 2; // 2 requests per subject per calendar month
+  const remaining = Math.max(0, limit - used);
+  const isLimitReached = used >= limit;
+
+  // Breakdown by subject for monthly overview
+  const subjectBreakdown: Record<string, number> = {};
+  monthlyRequests.forEach(r => {
+    const sub = (r.subject || 'General').trim();
+    subjectBreakdown[sub] = (subjectBreakdown[sub] || 0) + 1;
+  });
 
   return {
     currentMonthKey,
+    subject: targetSubject || undefined,
     used,
-    limit: 2,
+    limit,
     remaining,
-    isLimitReached
+    isLimitReached,
+    subjectBreakdown
   };
 }
 

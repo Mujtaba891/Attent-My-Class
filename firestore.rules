@@ -1,153 +1,234 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // =========================================================
     // Helper functions
+    // =========================================================
+
     function isSignedIn() {
       return request.auth != null;
     }
 
     function isBootstrappedAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == "mujtabaalam010@gmail.com"
-      );
+      return isSignedIn() &&
+        request.auth.token.email == "mujtabaalam010@gmail.com";
     }
 
     function isAdmin() {
       return isSignedIn() && (
         isBootstrappedAdmin() ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(
+          /databases/$(database)/documents/admins/$(request.auth.uid)
+        )
       );
     }
 
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string &&
+        id.size() > 0 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\.:]+$');
     }
 
-    function incoming() {
-      return request.resource.data;
-    }
-
-    function existing() {
-      return resource.data;
-    }
-
+    // =========================================================
     // Default deny catch-all
+    // =========================================================
+
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Admin / Teachers collection
+    // =========================================================
+    // Admin collection
+    // Only the bootstrapped admin can modify admin records.
+    // =========================================================
+
     match /admins/{adminId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isAdmin() && isValidId(adminId);
+      allow write: if isBootstrappedAdmin();
     }
 
+    // =========================================================
     // Students collection
+    // =========================================================
+
     match /students/{studentId} {
-      allow get: if isSignedIn() && (request.auth.uid == studentId || isAdmin());
-      allow list: if isSignedIn();
-      allow create: if isSignedIn() && (request.auth.uid == studentId || isAdmin()) && isValidId(studentId);
-      allow update: if (
-        isAdmin() && isValidId(studentId)
-      ) || (
-        isSignedIn() && request.auth.uid == studentId
-      );
-      allow delete: if isAdmin() && isValidId(studentId);
-    }
-
-    // Users collection (fallback / mirror for auth profiles)
-    match /users/{userId} {
-      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && isValidId(userId);
-      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && isValidId(userId);
-      allow delete: if isAdmin() && isValidId(userId);
-    }
-
-    // Usernames collection
-    match /usernames/{username} {
       allow read: if true;
-      allow create, update: if isSignedIn();
-    }
 
-    // Classes collection
-    match /classes/{classId} {
-      allow read: if true;
-      allow write: if isAdmin() && isValidId(classId);
-    }
-
-    // Holidays collection (academic calendar & closed days)
-    match /holidays/{holidayId} {
-      allow read: if true;
-      allow write: if isAdmin() && isValidId(holidayId);
-    }
-
-    // Attendance sessions
-    match /attendanceSessions/{sessionId} {
-      allow read: if true;
-      allow write: if isAdmin() && isValidId(sessionId);
-    }
-
-    match /sessions/{sessionId} {
-      allow read: if true;
-      allow write: if isAdmin() && isValidId(sessionId);
-    }
-
-    // Attendance records
-    match /attendance/{recordId} {
-      allow get: if isSignedIn() && (
-        isAdmin() || 
-        resource.data.studentId == request.auth.uid ||
-        resource.data.studentUid == request.auth.uid
-      );
-      allow list: if isSignedIn();
-      allow create: if isSignedIn() && isValidId(recordId);
-      allow update: if isAdmin() && isValidId(recordId);
-      allow delete: if isAdmin() && isValidId(recordId);
-    }
-
-    // Correction requests
-    match /correctionRequests/{requestId} {
-      allow get: if isSignedIn() && (
-        isAdmin() ||
-        resource.data.studentId == request.auth.uid
-      );
-      allow list: if isSignedIn() && (
-        isAdmin() ||
-        resource.data.studentId == request.auth.uid
-      );
-      allow create: if isSignedIn() && isValidId(requestId) && (
+      allow create, update: if
         isAdmin() ||
         (
-          incoming().studentId == request.auth.uid &&
-          incoming().status == 'pending'
-        )
-      );
-      allow update: if isAdmin() && isValidId(requestId);
-      allow delete: if isAdmin() && isValidId(requestId);
+          isSignedIn() &&
+          request.auth.uid == studentId
+        );
+
+      allow delete: if isAdmin();
     }
 
+    // =========================================================
+    // Users collection
+    // =========================================================
+
+    match /users/{userId} {
+      allow read: if true;
+
+      allow create, update: if
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          request.auth.uid == userId
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // Usernames collection
+    // =========================================================
+
+    match /usernames/{username} {
+      allow read: if true;
+      allow create, update: if isSignedIn() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // Timetable schedule dataset
+    // Only admins can modify official timetable.
+    // =========================================================
+
+    match /timetableSchedule/{scheduleId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================
+    // Classes collection
+    // Only admins can modify official classes.
+    // =========================================================
+
+    match /classes/{classId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // =========================================================
+    // Attendance sessions
+    // Only admins can create/update/delete sessions.
+    // =========================================================
+
+    match /attendanceSessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // Legacy sessions collection
+    // =========================================================
+
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // Attendance records
+    // Student can create ONLY their own attendance.
+    // =========================================================
+
+    match /attendance/{recordId} {
+      allow read: if isSignedIn();
+
+      allow create: if
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          request.resource.data.studentId == request.auth.uid
+        );
+
+      allow update: if isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // Correction requests
+    // Student can create requests only for themselves.
+    // =========================================================
+
+    match /correctionRequests/{requestId} {
+      allow read: if isSignedIn();
+
+      allow create: if
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          isValidId(requestId) &&
+          request.resource.data.studentId == request.auth.uid
+        );
+
+      allow update: if
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          resource.data.studentId == request.auth.uid
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
     // Activity logs
+    // =========================================================
+
     match /activityLogs/{logId} {
-      allow read: if isAdmin();
-      allow create: if isSignedIn() && isValidId(logId);
-      allow update, delete: if false; // Immutable audit trail
+      allow read: if isSignedIn();
+
+      allow create: if
+        isSignedIn() &&
+        isValidId(logId);
+
+      allow update, delete: if false;
     }
 
+    // =========================================================
     // Notifications
+    // =========================================================
+
     match /notifications/{notificationId} {
-      allow read: if isSignedIn() && (
+      allow read: if isSignedIn();
+
+      allow create, update: if
         isAdmin() ||
-        resource.data.recipientId == request.auth.uid ||
-        resource.data.recipientType == 'admin'
-      );
-      allow create: if isSignedIn() && isValidId(notificationId);
-      allow update: if isSignedIn() && (
-        isAdmin() ||
-        resource.data.recipientId == request.auth.uid
-      );
-      allow delete: if isAdmin() && isValidId(notificationId);
+        (
+          isSignedIn() &&
+          isValidId(notificationId)
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // CR Delegations
+    // Only admins can assign or revoke CR privileges.
+    // =========================================================
+
+    match /crDelegations/{delegationId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // Holidays & Recess
+    // Only admins can set holidays.
+    // =========================================================
+
+    match /holidays/{holidayId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
     }
   }
 }
+

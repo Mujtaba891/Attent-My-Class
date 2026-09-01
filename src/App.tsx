@@ -390,9 +390,14 @@ export default function App() {
       const reqRef = collection(db, 'correctionRequests');
       const qReq = query(reqRef, where('studentId', '==', uid));
       unsubscribeRequests = onSnapshot(qReq, (snap) => {
-        const list: CorrectionRequest[] = [];
-        snap.forEach(d => list.push(d.data() as CorrectionRequest));
-        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const reqMap = new Map<string, CorrectionRequest>();
+        snap.forEach(d => {
+          const data = d.data() as CorrectionRequest;
+          const docId = d.id || data.id || `req_${Date.now()}_${Math.random()}`;
+          reqMap.set(docId, { ...data, id: docId });
+        });
+        const list = Array.from(reqMap.values());
+        list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         setCorrectionRequests(list);
       }, (err) => {
         console.warn('CorrectionRequests sync error:', err);
@@ -402,9 +407,14 @@ export default function App() {
       const notifRef = collection(db, 'notifications');
       const qNotif = query(notifRef, where('recipientId', '==', uid));
       unsubscribeNotifs = onSnapshot(qNotif, (snap) => {
-        const list: NotificationItem[] = [];
-        snap.forEach(d => list.push(d.data() as NotificationItem));
-        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const notifMap = new Map<string, NotificationItem>();
+        snap.forEach(d => {
+          const data = d.data() as NotificationItem;
+          const docId = d.id || data.id || `notif_${Date.now()}_${Math.random()}`;
+          notifMap.set(docId, { ...data, id: docId });
+        });
+        const list = Array.from(notifMap.values());
+        list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         setNotifications(list);
       }, (err) => {
         console.warn('Notifications sync error:', err);
@@ -679,7 +689,12 @@ export default function App() {
             userProfile={userProfile}
             requests={correctionRequests}
             sessions={unifiedSessions}
-            onNewRequestCreated={(req) => setCorrectionRequests(prev => [req, ...prev])}
+            onNewRequestCreated={(req) => setCorrectionRequests(prev => {
+              if (prev.some(r => r.id === req.id || (r.attendanceDate === req.attendanceDate && r.subject === req.subject && r.createdAt === req.createdAt))) {
+                return prev;
+              }
+              return [req, ...prev];
+            })}
             selectedPreFillSession={preFillCorrectionSession}
             onClearPreFill={() => setPreFillCorrectionSession(null)}
           />

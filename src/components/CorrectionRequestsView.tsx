@@ -6,7 +6,7 @@ import {
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { UserProfile, AttendanceSession, CorrectionRequest } from '../types';
-import { getCorrectionQuotaInfo } from '../utils/attendance';
+import { getCorrectionQuotaInfo, getEnrolledSubjects } from '../utils/attendance';
 
 interface CorrectionRequestsViewProps {
   userProfile: UserProfile;
@@ -25,21 +25,46 @@ export const CorrectionRequestsView: React.FC<CorrectionRequestsViewProps> = ({
   selectedPreFillSession,
   onClearPreFill
 }) => {
+  const enrolledSubjects = getEnrolledSubjects(userProfile);
+
+  // Strictly deduplicate requests array to avoid duplicate rendering
+  const uniqueRequests = React.useMemo(() => {
+    const map = new Map<string, CorrectionRequest>();
+    (requests || []).forEach(r => {
+      const uniqueKey = r.id || `${r.studentId || ''}_${r.attendanceDate || ''}_${r.subject || ''}_${r.createdAt || ''}`;
+      if (!map.has(uniqueKey)) {
+        map.set(uniqueKey, r);
+      }
+    });
+    return Array.from(map.values());
+  }, [requests]);
+
   const [isModalOpen, setIsModalOpen] = useState<boolean>(!!selectedPreFillSession);
-  const [targetDate, setTargetDate] = useState<string>(selectedPreFillSession?.date || '');
+  const [targetDate, setTargetDate] = useState<string>(selectedPreFillSession?.date || new Date().toISOString().split('T')[0]);
   const [selectedSessionId, setSelectedSessionId] = useState<string>(selectedPreFillSession?.id || '');
+  const [subject, setSubject] = useState<string>(
+    selectedPreFillSession?.subject || enrolledSubjects[0]?.name || userProfile.mdc || userProfile.major || 'Geology'
+  );
+  const [subjectType, setSubjectType] = useState<string>(
+    selectedPreFillSession?.subjectType || enrolledSubjects[0]?.type || 'MDC'
+  );
+  const [classId, setClassId] = useState<string>(
+    selectedPreFillSession?.classId || selectedPreFillSession?.className || 'core_class'
+  );
+
   const [reasonCategory, setReasonCategory] = useState<'Medical' | 'Official College Duty' | 'Device / Network Glitch' | 'Academic / Practical Excursion' | 'Other'>('Medical');
   const [reasonDetails, setReasonDetails] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const quotaInfo = getCorrectionQuotaInfo(requests);
+  // Subject-specific quota info (2 requests per subject per month)
+  const quotaInfo = getCorrectionQuotaInfo(uniqueRequests, subject);
 
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (quotaInfo.isLimitReached) {
-      setFormError('Monthly quota reached. Maximum 2 correction requests are allowed per calendar month.');
+      setFormError(`Monthly quota reached for "${subject}". Maximum 2 correction requests are allowed per subject per calendar month.`);
       return;
     }
 
@@ -61,20 +86,29 @@ export const CorrectionRequestsView: React.FC<CorrectionRequestsViewProps> = ({
       const requestId = `req_${Date.now()}_${cleanRand}`;
       const nowIso = new Date().toISOString();
       const currentMonthKey = quotaInfo.currentMonthKey;
+      const monthlyRequestIndex = quotaInfo.used + 1;
 
       const newReq: CorrectionRequest = {
         id: requestId,
-        studentId: userProfile.id,
+        studentId: userProfile.id || userProfile.studentId,
         studentUid: userProfile.id,
         studentName: userProfile.fullName,
-        sessionId: selectedSessionId || undefined,
+        rollNumber: userProfile.rollNumber || userProfile.institutionalId || 'ROLL-001',
+        email: userProfile.email,
         attendanceDate: targetDate,
-        subject: userProfile.mdc || userProfile.major || 'Class Lecture',
-        status: 'pending',
-        requestStatus: 'pending',
+        subject: subject.trim(),
+        subjectType: subjectType.trim(),
+        classId: classId || 'core_class',
+        currentStatus: 'absent',
+        requestedStatus: 'present',
+        reason: reasonDetails.trim(),
         reasonCategory: reasonCategory,
         reasonDetails: reasonDetails.trim(),
         monthKey: currentMonthKey,
+        monthlyRequestIndex: monthlyRequestIndex,
+        sessionId: selectedSessionId || undefined,
+        status: 'pending',
+        requestStatus: 'pending',
         createdAt: nowIso
       };
 
@@ -108,8 +142,7 @@ export const CorrectionRequestsView: React.FC<CorrectionRequestsViewProps> = ({
         <button
           id="open-correction-modal-btn"
           onClick={() => setIsModalOpen(true)}
-          disabled={quotaInfo.isLimitReached}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Correction Request</span>
@@ -117,50 +150,82 @@ export const CorrectionRequestsView: React.FC<CorrectionRequestsViewProps> = ({
       </div>
 
       {/* Monthly Quota Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Calendar className="w-5 h-5" />
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Subject Quota Allowance ({quotaInfo.currentMonthKey})</h3>
+              <p className="text-xs text-slate-400">
+                Department policy restricts student correction submissions to <strong className="text-slate-200">2 per subject</strong> per calendar month.
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-white">Monthly Allowance Quota ({quotaInfo.currentMonthKey})</h3>
-            <p className="text-xs text-slate-400">
-              Department policy restricts student correction submissions to <strong className="text-slate-200">2 per calendar month</strong>.
-            </p>
+
+          <div className="flex items-center gap-4 bg-slate-950 px-4 py-2.5 rounded-xl border border-slate-800 text-xs">
+            <div>
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Active Subject ({subject})</span>
+              <span className="font-extrabold text-white text-base">{quotaInfo.used} / {quotaInfo.limit} Used</span>
+            </div>
+            <div className="h-7 w-px bg-slate-800" />
+            <div>
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Remaining</span>
+              <span className={`font-extrabold text-base ${quotaInfo.remaining > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {quotaInfo.remaining} left
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 bg-slate-950 px-4 py-2.5 rounded-xl border border-slate-800 text-xs">
-          <div>
-            <span className="text-slate-400 block text-[10px] uppercase font-semibold">Used</span>
-            <span className="font-extrabold text-white text-base">{quotaInfo.used} / {quotaInfo.limit}</span>
+        {/* Enrolled Subjects Quota Breakdown Pills */}
+        {enrolledSubjects.length > 0 && (
+          <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold text-slate-400 mr-1">Subject Quotas:</span>
+            {enrolledSubjects.map(sub => {
+              const subQuota = getCorrectionQuotaInfo(uniqueRequests, sub.name);
+              const isSelected = subject.toLowerCase() === sub.name.toLowerCase();
+              return (
+                <button
+                  key={sub.name}
+                  onClick={() => setSubject(sub.name)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isSelected
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                      : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <span>{sub.name} ({sub.type})</span>
+                  <span className={`px-1.5 py-0.2 text-[10px] rounded font-bold ${
+                    subQuota.remaining > 0 ? 'bg-emerald-950 text-emerald-400' : 'bg-rose-950 text-rose-400'
+                  }`}>
+                    {subQuota.used}/2
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="h-7 w-px bg-slate-800" />
-          <div>
-            <span className="text-slate-400 block text-[10px] uppercase font-semibold">Remaining</span>
-            <span className={`font-extrabold text-base ${quotaInfo.remaining > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {quotaInfo.remaining}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Requests History List */}
       <div className="space-y-4">
         <h2 className="text-base font-bold text-white">Request History</h2>
 
-        {requests.length === 0 ? (
+        {uniqueRequests.length === 0 ? (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">
             <FileEdit className="w-8 h-8 mx-auto mb-2 text-slate-600" />
             <p>You have not submitted any correction requests for this month.</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {requests.map(req => {
+            {uniqueRequests.map((req, idx) => {
               const statusStr = (req.status || req.requestStatus || 'pending').toLowerCase();
+              const reqKey = req.id || `req_${idx}`;
               return (
                 <div 
-                  key={req.id} 
+                  key={reqKey} 
                   className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
@@ -244,14 +309,19 @@ export const CorrectionRequestsView: React.FC<CorrectionRequestsViewProps> = ({
               
               <div>
                 <label className="block text-[10px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                  Target Class Date (YYYY-MM-DD)
+                  Target Class Date & Session
                 </label>
                 <select
                   value={targetDate}
                   onChange={(e) => {
                     setTargetDate(e.target.value);
-                    const s = sessions.find(sess => sess.date === e.target.value);
-                    if (s) setSelectedSessionId(s.id);
+                    const s = sessions.find(sess => sess.date === e.target.value || sess.id === e.target.value);
+                    if (s) {
+                      setSelectedSessionId(s.id);
+                      if (s.subject) setSubject(s.subject);
+                      if (s.subjectType) setSubjectType(s.subjectType);
+                      if (s.classId || s.className) setClassId(s.classId || s.className || 'core_class');
+                    }
                   }}
                   className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   required
@@ -259,10 +329,45 @@ export const CorrectionRequestsView: React.FC<CorrectionRequestsViewProps> = ({
                   <option value="">Select missed class date...</option>
                   {sessions.map(s => (
                     <option key={s.id} value={s.date}>
-                      {s.date} — {s.topic.slice(0, 45)}...
+                      {s.date} — {s.subject} ({s.subjectType || 'MDC'}) — {s.topic.slice(0, 35)}
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                    Subject Name
+                  </label>
+                  <input
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="e.g. Geology"
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                    Subject Type
+                  </label>
+                  <select
+                    value={subjectType}
+                    onChange={(e) => setSubjectType(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    required
+                  >
+                    <option value="MDC">MDC</option>
+                    <option value="Major">Major</option>
+                    <option value="Minor">Minor</option>
+                    <option value="VAC">VAC</option>
+                    <option value="AEC">AEC</option>
+                    <option value="SEC">SEC</option>
+                  </select>
+                </div>
               </div>
 
               <div>

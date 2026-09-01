@@ -106,16 +106,22 @@ export interface CorrectionRequest {
   studentId: string; // UID of student
   studentUid?: string; // alias for backwards compatibility
   studentName: string;
+  rollNumber?: string;
+  email?: string;
   sessionId?: string;
   attendanceDate: string; // YYYY-MM-DD
+  subject?: string;
+  subjectType?: string;
+  classId?: string;
   currentStatus?: AttendanceStatus;
   requestedStatus?: AttendanceStatus;
-  subject?: string;
   status: RequestStatus; // 'pending' | 'approved' | 'rejected'
   requestStatus?: RequestStatus;
-  reasonCategory: 'Medical' | 'Official College Duty' | 'Device / Network Glitch' | 'Academic / Practical Excursion' | 'Other' | string;
-  reasonDetails: string;
-  monthKey: string; // e.g. 2026-08
+  reason?: string;
+  reasonCategory?: 'Medical' | 'Official College Duty' | 'Device / Network Glitch' | 'Academic / Practical Excursion' | 'Other' | string;
+  reasonDetails?: string;
+  monthKey: string; // e.g. 2026-09
+  monthlyRequestIndex?: number;
   adminComment?: string;
   createdAt: string;
   reviewedAt?: string;
